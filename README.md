@@ -68,8 +68,8 @@ The frontend proxies `/api` to `http://localhost:5000` via `vite.config.js`.
 
 ## Live Demo
 
-Backend (Render): TBD — deploy `server/` on Render with `DATABASE_URL`, `JWT_SECRET`, `PORT` env vars.  
-Frontend (Vercel): TBD — deploy `client/` on Vercel with `VITE_API_URL` pointing to the Render backend.
+Backend (Render): https://invoice-expense-manager.onrender.com  
+Frontend (Vercel): TBD — deploy `client/` on Vercel with `VITE_API_URL=https://invoice-expense-manager.onrender.com`
 
 ## License
 
