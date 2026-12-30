@@ -1,7 +1,7 @@
 -- Seed users (passwords are hashed 'password123' via bcrypt)
 INSERT INTO users (email, password_hash, role) VALUES
-  ('admin@example.com', '$2a$10$K7L1x6J8k4Y2vZ9mN3bP5O6Q7R8S9T0U1V2W3X4Y5Z6A7B8C9D0E', 'admin'),
-  ('staff@example.com', '$2a$10$K7L1x6J8k4Y2vZ9mN3bP5O6Q7R8S9T0U1V2W3X4Y5Z6A7B8C9D0E', 'staff')
+  ('admin@example.com', '$2a$10$5Ff1S9rGwdR4YLuz2AIwpeROtHHCRund0rAboYArSt/OVrmnvmG6O', 'admin'),
+  ('staff@example.com', '$2a$10$5Ff1S9rGwdR4YLuz2AIwpeROtHHCRund0rAboYArSt/OVrmnvmG6O', 'staff')
 ON CONFLICT (email) DO NOTHING;
 
 -- Seed invoices
