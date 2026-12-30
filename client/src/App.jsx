@@ -1,20 +1,43 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, createContext, useContext } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import api, { setToken, getToken } from './api';
 
+const AuthContext = createContext(null);
+
+const useAuth = () => useContext(AuthContext);
+
+const AuthProvider = ({ children }) => {
+  const [token, setTokenState] = useState(getToken());
+
+  const login = (newToken) => {
+    setToken(newToken);
+    setTokenState(newToken);
+  };
+
+  const logout = () => {
+    setToken(null);
+    setTokenState(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ token, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
 const ProtectedRoute = ({ children }) => {
-  const token = getToken();
+  const { token } = useAuth();
   return token ? children : <Navigate to="/login" replace />;
 };
 
 const PublicRoute = ({ children }) => {
-  const token = getToken();
+  const { token } = useAuth();
   return token ? <Navigate to="/invoices" replace /> : children;
 };
 
 const Navbar = () => {
-  const token = getToken();
-  const logout = () => { setToken(null); };
+  const { token, logout } = useAuth();
   return (
     <nav className="bg-white shadow-sm border-b">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -66,8 +89,11 @@ const Home = () => {
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -75,7 +101,8 @@ const Login = () => {
     setLoading(true);
     try {
       const res = await api.post('/auth/login', { email, password });
-      setToken(res.data.token);
+      login(res.data.token);
+      navigate('/invoices');
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed');
     } finally {
@@ -95,7 +122,12 @@ const Login = () => {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700">Password</label>
-            <input type="password" className="w-full border border-gray-300 rounded px-3 py-2" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <div className="relative">
+              <input type={showPassword ? 'text' : 'password'} className="w-full border border-gray-300 rounded px-3 py-2 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-gray-500 hover:text-gray-700">
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
           <button type="submit" disabled={loading} className={`w-full py-2 rounded ${loading ? 'bg-gray-400' : 'bg-indigo-600 text-white'} hover:${!loading ? 'bg-indigo-700' : 'none'}`}>
             {loading ? 'Logging in...' : 'Login'}
@@ -113,8 +145,11 @@ const Login = () => {
 const Signup = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -122,7 +157,8 @@ const Signup = () => {
     setLoading(true);
     try {
       const res = await api.post('/auth/signup', { email, password });
-      setToken(res.data.token);
+      login(res.data.token);
+      navigate('/invoices');
     } catch (err) {
       setError(err.response?.data?.error || 'Signup failed');
     } finally {
@@ -142,9 +178,14 @@ const Signup = () => {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700">Password</label>
-            <input type="password" className="w-full border border-gray-300 rounded px-3 py-2" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <div className="relative">
+              <input type={showPassword ? 'text' : 'password'} className="w-full border border-gray-300 rounded px-3 py-2 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-gray-500 hover:text-gray-700">
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
-          <button type="submit" disabled={loading} className={`w-full py-2 rounded ${loading ? 'bg-gray-400' : 'bg-indigo-600 text-white'} hover:${!loading ? 'bg-indigo-700' : 'none'}`}>
+          <button type="submit" disabled={loading} className={`w-full py-2 rounded ${loading ? 'bg-gray-400' : 'bg-indigo-600 text-white'}`}>
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
@@ -484,16 +525,18 @@ const Dashboard = () => {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<PublicRoute><Home /></PublicRoute>} />
-        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
-        <Route path="/invoices" element={<ProtectedRoute><InvoicePage /></ProtectedRoute>} />
-        <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<PublicRoute><Home /></PublicRoute>} />
+          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+          <Route path="/invoices" element={<ProtectedRoute><InvoicePage /></ProtectedRoute>} />
+          <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
