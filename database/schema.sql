@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   amount DECIMAL(12, 2) NOT NULL CHECK (amount > 0),
   tax DECIMAL(12, 2) DEFAULT 0,
   due_date DATE NOT NULL,
-  status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'overdue')),
+  status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'overdue', 'draft', 'sent')),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
