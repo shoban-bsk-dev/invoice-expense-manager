@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -29,8 +29,17 @@ export const ToastProvider = ({ children }) => {
     warning: 'bg-amber-600',
   };
 
+  const value = useMemo(() => ({
+    showToast,
+    dismissToast,
+    success: (message, duration = 3000) => showToast(message, 'success', duration),
+    error: (message, duration = 3000) => showToast(message, 'error', duration),
+    warning: (message, duration = 3000) => showToast(message, 'warning', duration),
+    info: (message, duration = 3000) => showToast(message, 'info', duration),
+  }), [showToast, dismissToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast, dismissToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (
