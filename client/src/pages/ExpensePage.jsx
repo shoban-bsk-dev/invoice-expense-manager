@@ -75,15 +75,6 @@ export default function ExpensePage() {
     return () => { cancelled = true; };
   }, []);
 
-useEffect(() => {
-    if (!formOpen) return;
-    const t = setTimeout(() => {
-      const el = document.getElementById('expense-date');
-      if (el) el.focus();
-    }, 50);
-    return () => clearTimeout(t);
-  }, [formOpen]);
-
   const months = useMemo(() => {
     const set = new Set(expenses.map((e) => (e.expense_date || '').slice(0, 7)).filter(Boolean));
     set.add(currentMonthKey());
@@ -214,7 +205,7 @@ useEffect(() => {
               {!loading && filtered.length === 0 && (
                 <div className="text-center py-8">
                   <div className="text-gray-400 mb-2">No expenses {categoryFilter !== 'all' ? `in ${categoryFilter}` : ''} this month</div>
-                  <Button variant="secondary" size="sm" onClick={openCreate}>Add Expense</Button>
+                  <Button variant="secondary" size="sm" onClick={() => navigate('/expenses/new')}>Add Expense</Button>
                 </div>
               )}
               {!loading && filtered.map((exp) => (
