@@ -302,7 +302,7 @@ export default function Dashboard() {
                 </div>
               }
             >
-              <div className="overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-500 border-b border-gray-200">
@@ -338,6 +338,28 @@ export default function Dashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="md:hidden">
+                {recent.length === 0 && (
+                  <div className="text-center py-6 text-gray-400">No recent activity</div>
+                )}
+                {recent.map((item) => (
+                  <Card key={`${item.type}-${item.id}`} className="mb-3 border-l-4 border-blue-500 p-3 bg-white">
+                    <div className="flex items-center justify-between mb-1">
+                      <Badge variant={item.type === 'invoice' ? 'primary' : 'warning'}>
+                        {item.type === 'invoice' ? 'Invoice' : 'Expense'}
+                      </Badge>
+                      <StatusBadge status={item.status} type={item.type} />
+                    </div>
+                    <div className="text-gray-700 mb-1">{item.description}</div>
+                    <div className="flex justify-between items-baseline text-sm">
+                      <span className="text-gray-500">{new Date(item.date).toLocaleDateString()}</span>
+                      <span className={`font-medium tabular-nums ${item.amountColor}`}>
+                        {item.amountPrefix}{formatCurrency(Math.abs(item.amount))}
+                      </span>
+                    </div>
+                  </Card>
+                ))}
               </div>
             </Card>
           </div>

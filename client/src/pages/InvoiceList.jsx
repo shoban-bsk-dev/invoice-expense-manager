@@ -168,7 +168,7 @@ export default function InvoiceList() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-gray-500 border-b border-gray-200 bg-gray-50">
@@ -213,6 +213,48 @@ export default function InvoiceList() {
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="md:hidden">
+              {loading && Array.from({ length: 5 }).map((_, i) => (
+                <Card key={i} className="mb-3">
+                  <div className="h-4 w-16 animate-pulse bg-gray-200 rounded mb-2" />
+                  <div className="h-4 w-28 animate-pulse bg-gray-200 rounded mb-1" />
+                  <div className="h-4 w-20 animate-pulse bg-gray-200 rounded" />
+                </Card>
+              ))}
+              {!loading && pageRows.length === 0 && (
+                <div className="text-center py-8">
+                  <div className="text-gray-400 mb-2">No invoices found</div>
+                  <Button variant="secondary" size="sm" onClick={() => navigate('/invoices/new')}>
+                    Create your first invoice
+                  </Button>
+                </div>
+              )}
+              {!loading && pageRows.map((inv) => (
+                <Card key={inv.id} className="mb-3 border-l-4 border-blue-500 p-4 bg-white">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-gray-700">#{inv.id}</span>
+                    <StatusBadge status={inv.status} />
+                  </div>
+                  <div className="flex justify-between items-baseline mb-2">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{inv.client_name}</p>
+                      <p className="text-xs text-gray-500">Due {new Date(inv.due_date).toLocaleDateString()}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-base font-bold tabular-nums text-gray-900">
+                        {formatCurrency(Number(inv.amount) + Number(inv.tax || 0))}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}`)} aria-label="View invoice" className="flex-1">View</Button>
+                    <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}/edit`)} aria-label="Edit invoice" className="flex-1">Edit</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handlePdf(inv)} aria-label="Download PDF" className="flex-1">PDF</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(inv)} aria-label="Delete invoice" className="flex-1 text-red-600 hover:bg-red-50">Delete</Button>
+                  </div>
+                </Card>
+              ))}
             </div>
 
             <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
