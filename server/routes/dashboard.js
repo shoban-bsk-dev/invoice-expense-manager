@@ -121,22 +121,27 @@ router.get('/recent', async (req, res) => {
 
     let iq = 'SELECT id, client_name AS description, amount, due_date AS date, status, \'invoice\' AS type FROM invoices';
     let eq = 'SELECT id, COALESCE(description, category) AS description, amount, expense_date AS date, NULL::text AS status, \'expense\' AS type FROM expenses';
+    const whereI = [];
+    const whereE = [];
     const vals = [];
 
     if (month && validateMonth(month)) {
       const [year, monthNum] = month.split('-').map(Number);
       const startDate = `${year}-${String(monthNum).padStart(2, '0')}-01`;
       const endDate = monthNum === 12 ? `${year + 1}-01-01` : `${year}-${String(monthNum + 1).padStart(2, '0')}-01`;
-      iq += ' AND due_date >= $1 AND due_date < $2';
-      eq += ' AND expense_date >= $1 AND expense_date < $2';
+      whereI.push('due_date >= $' + (vals.length + 1) + ' AND due_date < $' + (vals.length + 2));
+      whereE.push('expense_date >= $' + (vals.length + 1) + ' AND expense_date < $' + (vals.length + 2));
       vals.push(startDate, endDate);
     }
 
     if (req.user.role !== 'admin') {
-      iq += ' WHERE user_id = $1';
-      eq += ' WHERE user_id = $2';
-      vals.push(req.user.id, req.user.id);
+      whereI.push('user_id = $' + (vals.length + 1));
+      whereE.push('user_id = $' + (vals.length + 1));
+      vals.push(req.user.id);
     }
+
+    if (whereI.length) iq += ' WHERE ' + whereI.join(' AND ');
+    if (whereE.length) eq += ' WHERE ' + whereE.join(' AND ');
 
     const combined = `(${iq} UNION ALL ${eq}) ORDER BY date DESC LIMIT $${vals.length + 1}`;
     vals.push(limit);
