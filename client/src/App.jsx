@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import Dashboard from './pages/Dashboard';
 
 const ProtectedRoute = ({ children }) => {
   const { token } = useAuth();
@@ -25,7 +26,7 @@ export default function App() {
             <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
             <Route path="/invoices" element={<ProtectedRoute><div className="min-h-screen bg-gray-50 p-8 text-center text-gray-500">Invoices page - coming soon in UX-3</div></ProtectedRoute>} />
             <Route path="/expenses" element={<ProtectedRoute><div className="min-h-screen bg-gray-50 p-8 text-center text-gray-500">Expenses page - coming soon in UX-4</div></ProtectedRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><div className="min-h-screen bg-gray-50 p-8 text-center text-gray-500">Dashboard page - coming soon in UX-2</div></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
