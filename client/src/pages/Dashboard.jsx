@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import Card from '../components/ui/Card';
@@ -13,8 +13,6 @@ const PERIODS = [
   { key: 'all', label: 'All Time' },
 ];
 
-const MONTH_COUNT = { month: 1, '3mo': 3, year: 12, all: 12 };
-
 function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -24,18 +22,17 @@ function formatCurrency(amount) {
 }
 
 function getTrend(current, previous) {
-  if (!previous || previous === 0) return null;
+  if (previous === 0 || previous == null) return null;
   const pct = ((current - previous) / previous) * 100;
   return { value: Math.abs(pct).toFixed(1), up: current >= previous };
 }
 
-function getPeriodRange(period) {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  if (period === '3mo') start.setMonth(start.getMonth() - 2);
-  if (period === 'year') start.setMonth(start.getMonth() - 11);
-  if (period === 'all') start.setFullYear(start.getFullYear() - 50);
-  return { startDate: start.toISOString().slice(0, 10), endDate: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10) };
+function monthKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function previousMonthKey(date) {
+  return monthKey(new Date(date.getFullYear(), date.getMonth() - 1, 1));
 }
 
 function StatusBadge({ status, type }) {
@@ -50,43 +47,42 @@ function Skeleton({ className = '' }) {
   return <div className={`animate-pulse bg-gray-200 rounded ${className}`} />;
 }
 
-function BarChart({ data, highlightMonth, onHover, hovered }) {
+function BarChart({ data, onHover, onSelect, hovered }) {
   const max = Math.max(...data.flatMap((d) => [d.income, d.expense]), 1);
   const barWidth = data.length > 3 ? 28 : 44;
-  const gap = 16;
   const chartHeight = 200;
   const barHeight = (v) => Math.max((v / max) * chartHeight, 2);
-  const totalWidth = data.length * (barWidth * 2 + gap) + 20;
 
   return (
     <div className="relative overflow-x-auto">
       <div className="flex items-end gap-3 min-w-[300px]">
-        {data.map((d, i) => {
-          const isHighlighted = highlightMonth === i;
-          return (
-            <div
-              key={i}
-              className="flex flex-col items-center gap-1"
-              onMouseEnter={() => onHover(i)}
-              onMouseLeave={() => onHover(-1)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="flex items-end gap-1" style={{ height: chartHeight }}>
-                <div
-                  className={`rounded-t ${isHighlighted ? 'bg-blue-500' : 'bg-blue-400'} transition-all`}
-                  style={{ width: barWidth, height: barHeight(d.income) }}
-                  title={`Income: ${formatCurrency(d.income)}`}
-                />
-                <div
-                  className={`rounded-t ${isHighlighted ? 'bg-red-500' : 'bg-red-400'} transition-all`}
-                  style={{ width: barWidth, height: barHeight(d.expense) }}
-                  title={`Expenses: ${formatCurrency(d.expense)}`}
-                />
-              </div>
-              <span className="text-xs text-gray-600">{d.month}</span>
+        {data.map((d, i) => (
+          <div
+            key={d.key || i}
+            className="flex flex-col items-center gap-1"
+            onMouseEnter={() => onHover(i)}
+            onMouseLeave={() => onHover(-1)}
+            onClick={() => onSelect(d.key)}
+            style={{ cursor: 'pointer' }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.key); } }}
+          >
+            <div className="flex items-end gap-1" style={{ height: chartHeight }}>
+              <div
+                className="rounded-t bg-blue-400 hover:bg-blue-500 transition-all"
+                style={{ width: barWidth, height: barHeight(d.income) }}
+                title={`Income: ${formatCurrency(d.income)}`}
+              />
+              <div
+                className="rounded-t bg-red-400 hover:bg-red-500 transition-all"
+                style={{ width: barWidth, height: barHeight(d.expense) }}
+                title={`Expenses: ${formatCurrency(d.expense)}`}
+              />
             </div>
-          );
-        })}
+            <span className="text-xs text-gray-600">{d.month}</span>
+          </div>
+        ))}
       </div>
       <div className="flex items-center gap-4 mt-2 text-xs text-gray-600">
         <span className="flex items-center gap-1">
@@ -109,26 +105,29 @@ export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [period, setPeriod] = useState('month');
+  const [filterMonth, setFilterMonth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState(null);
+  const [prevSummary, setPrevSummary] = useState(null);
   const [chartData, setChartData] = useState([]);
   const [recent, setRecent] = useState([]);
   const [hovered, setHovered] = useState(-1);
-  const [byUser, setByUser] = useState('');
 
   const isAdmin = user?.role === 'admin';
+
+  const periodMonth = useMemo(() => {
+    const now = new Date();
+    if (period === 'month' || period === '3mo') return monthKey(now);
+    if (period === 'year') return String(now.getFullYear());
+    return 'all';
+  }, [period]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setFilterMonth(null);
 
-    const month = period === 'month' || period === '3mo'
-      ? new Date().toISOString().slice(0, 7)
-      : period === 'year'
-        ? new Date().getFullYear().toString()
-        : 'all';
-
-    const fetchSummary = async () => {
+    const fetchSummary = async (month) => {
       try {
         const { data } = await api.get('/dashboard/summary', { params: { month } });
         if (!cancelled) setSummary(data);
@@ -137,67 +136,59 @@ export default function Dashboard() {
       }
     };
 
+    const fetchPrevSummary = async () => {
+      try {
+        const { data } = await api.get('/dashboard/summary', { params: { month: previousMonthKey(new Date()) } });
+        if (!cancelled) setPrevSummary(data);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
     const fetchChart = async () => {
       try {
-        const { data } = await api.get('/dashboard/chart', { params: { month } });
+        const { data } = await api.get('/dashboard/chart', { params: { month: periodMonth } });
         if (!cancelled) setChartData(data.data || []);
       } catch (err) {
         console.error(err);
       }
     };
 
-    const fetchRecent = async () => {
+    const fetchRecent = async (month) => {
       try {
-        const { data } = await api.get('/dashboard/recent', { params: { limit: 5 } });
+        const params = { limit: 5 };
+        if (month) params.month = month;
+        const { data } = await api.get('/dashboard/recent', { params });
         if (!cancelled) setRecent(data.recent || []);
       } catch (err) {
         console.error(err);
       }
     };
 
-    Promise.all([fetchSummary(), fetchChart(), fetchRecent()]).finally(() => {
+    Promise.all([
+      fetchSummary(periodMonth),
+      fetchPrevSummary(),
+      fetchChart(),
+      fetchRecent(null),
+    ]).finally(() => {
       if (!cancelled) setLoading(false);
     });
 
     return () => { cancelled = true; };
-  }, [period]);
+  }, [period, periodMonth]);
 
-  const previousSummary = useMemo(() => {
-    if (!summary) return null;
-    const now = new Date();
-    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevMonth = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
-    return prevMonth;
-  }, [summary]);
+  useEffect(() => {
+    if (!filterMonth) return;
+    let cancelled = false;
+    api.get('/dashboard/recent', { params: { limit: 5, month: filterMonth } })
+      .then(({ data }) => { if (!cancelled) setRecent(data.recent || []); })
+      .catch((err) => console.error(err));
+    return () => { cancelled = true; };
+  }, [filterMonth]);
 
-  const summaryForPrevious = useMemo(() => {
-    if (!summary || !previousSummary) return null;
-    return {
-      income: summary.income * 0.95,
-      expense: summary.expense * 0.95,
-      profit: summary.profit * 0.95,
-    };
-  }, [summary, previousSummary]);
-
-  const incomeTrend = useMemo(
-    () => summaryForPrevious ? getTrend(summary.income, summaryForPrevious.income) : null,
-    [summary, summaryForPrevious]
-  );
-  const expenseTrend = useMemo(
-    () => summaryForPrevious ? getTrend(summary.expense, summaryForPrevious.expense) : null,
-    [summary, summaryForPrevious]
-  );
-  const profitTrend = useMemo(
-    () => summaryForPrevious ? getTrend(summary.profit, summaryForPrevious.profit) : null,
-    [summary, summaryForPrevious]
-  );
-
-  const chartWithHighlight = useMemo(() => {
-    if (period === 'month' || period === '3mo') {
-      return chartData.map((d, i) => ({ ...d, _highlight: i === chartData.length - 1 }));
-    }
-    return chartData.map((d) => ({ ...d, _highlight: false }));
-  }, [chartData, period]);
+  const incomeTrend = useMemo(() => (summary && prevSummary ? getTrend(summary.income, prevSummary.income) : null), [summary, prevSummary]);
+  const expenseTrend = useMemo(() => (summary && prevSummary ? getTrend(summary.expense, prevSummary.expense) : null), [summary, prevSummary]);
+  const profitTrend = useMemo(() => (summary && prevSummary ? getTrend(summary.profit, prevSummary.profit) : null), [summary, prevSummary]);
 
   if (loading) {
     return (
@@ -223,6 +214,8 @@ export default function Dashboard() {
     );
   }
 
+  const clearFilter = () => setFilterMonth(null);
+
   return (
     <div className="flex min-h-screen">
       <Sidebar active="dashboard" />
@@ -246,12 +239,11 @@ export default function Dashboard() {
             </select>
             {isAdmin && (
               <select
-                value={byUser}
-                onChange={(e) => setByUser(e.target.value)}
+                value={''}
+                onChange={() => {}}
                 className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">All Users</option>
-                <option value="me">My Data</option>
               </select>
             )}
           </div>
@@ -294,13 +286,21 @@ export default function Dashboard() {
                 </div>
               }
             >
-              <BarChart data={chartWithHighlight} highlightMonth={-1} onHover={setHovered} hovered={hovered} />
+              <BarChart data={chartData} onHover={setHovered} onSelect={(key) => setFilterMonth(filterMonth === key ? null : key)} hovered={hovered} />
             </Card>
 
             <Card
               header={
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-gray-900">Recent Activity</h2>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Recent Activity
+                    {filterMonth && (
+                      <span className="ml-2 text-xs font-normal text-blue-600">
+                        {new Date(filterMonth + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        <button onClick={clearFilter} className="ml-1 text-gray-400 hover:text-gray-600">(clear)</button>
+                      </span>
+                    )}
+                  </h2>
                   <Button variant="ghost" size="sm" onClick={() => navigate('/invoices')}>
                     View All
                   </Button>
@@ -333,7 +333,7 @@ export default function Dashboard() {
                           </Badge>
                         </td>
                         <td className="py-2 text-gray-700">{item.description}</td>
-                        <td className={`py-2 text-right font-medium ${item.amountColor}`}>
+                        <td className={`py-2 text-right font-medium tabular-nums ${item.amountColor}`}>
                           {item.amountPrefix}{formatCurrency(Math.abs(item.amount))}
                         </td>
                         <td className="py-2">
@@ -364,7 +364,7 @@ function KpiCard({ label, value, format, trend, accent, icon }) {
       </div>
       {trend && (
         <p className={`text-sm mt-2 ${trend.up ? 'text-green-600' : 'text-red-600'}`}>
-          {trend.up ? '↑' : '↓'} {trend.value}% vs last period
+          {trend.up ? '↑' : '↓'} {trend.value}% vs last month
         </p>
       )}
     </Card>

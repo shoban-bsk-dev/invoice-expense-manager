@@ -99,6 +99,7 @@ router.get('/chart', async (req, res) => {
       const er = await pool.query(eq, vals);
 
       data.push({
+        key: `${y}-${String(m).padStart(2, '0')}`,
         month: label,
         income: parseFloat(ir.rows[0].total) || 0,
         expense: parseFloat(er.rows[0].total) || 0,
@@ -116,10 +117,20 @@ router.get('/chart', async (req, res) => {
 router.get('/recent', async (req, res) => {
   try {
     const limit = parseInt(req.query.limit || '5', 10);
+    const { month } = req.query;
 
     let iq = 'SELECT id, client_name AS description, amount, due_date AS date, status, \'invoice\' AS type FROM invoices';
     let eq = 'SELECT id, COALESCE(description, category) AS description, amount, expense_date AS date, NULL::text AS status, \'expense\' AS type FROM expenses';
     const vals = [];
+
+    if (month && validateMonth(month)) {
+      const [year, monthNum] = month.split('-').map(Number);
+      const startDate = `${year}-${String(monthNum).padStart(2, '0')}-01`;
+      const endDate = monthNum === 12 ? `${year + 1}-01-01` : `${year}-${String(monthNum + 1).padStart(2, '0')}-01`;
+      iq += ' AND due_date >= $1 AND due_date < $2';
+      eq += ' AND expense_date >= $1 AND expense_date < $2';
+      vals.push(startDate, endDate);
+    }
 
     if (req.user.role !== 'admin') {
       iq += ' WHERE user_id = $1';
@@ -139,7 +150,7 @@ router.get('/recent', async (req, res) => {
       amount: parseFloat(r.amount),
       date: r.date,
       status: r.status,
-      amountColor: r.type === 'invoice' ? (r.status === 'paid' ? 'text-green-600' : 'text-gray-700') : 'text-red-600',
+      amountColor: r.type === 'invoice' ? 'text-green-600' : 'text-red-600',
       amountPrefix: r.type === 'invoice' ? '+' : '−',
     }));
 
