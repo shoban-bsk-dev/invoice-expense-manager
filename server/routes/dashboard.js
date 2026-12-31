@@ -118,7 +118,7 @@ router.get('/recent', async (req, res) => {
     const limit = parseInt(req.query.limit || '5', 10);
 
     let iq = 'SELECT id, client_name AS description, amount, due_date AS date, status, \'invoice\' AS type FROM invoices';
-    let eq = 'SELECT id, category AS description, amount, expense_date AS date, status, \'expense\' AS type FROM expenses';
+    let eq = 'SELECT id, COALESCE(description, category) AS description, amount, expense_date AS date, NULL::text AS status, \'expense\' AS type FROM expenses';
     const vals = [];
 
     if (req.user.role !== 'admin') {
