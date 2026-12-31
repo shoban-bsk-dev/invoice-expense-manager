@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import InvoiceList from './pages/InvoiceList';
 import InvoiceForm from './pages/InvoiceForm';
 import InvoiceDetail from './pages/InvoiceDetail';
+import ExpensePage from './pages/ExpensePage';
 
 const ProtectedRoute = ({ children }) => {
   const { token } = useAuth();
@@ -31,7 +32,7 @@ export default function App() {
             <Route path="/invoices/new" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
             <Route path="/invoices/:id" element={<ProtectedRoute><InvoiceDetail /></ProtectedRoute>} />
             <Route path="/invoices/:id/edit" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
-            <Route path="/expenses" element={<ProtectedRoute><div className="min-h-screen bg-gray-50 p-8 text-center text-gray-500">Expenses page - coming soon in UX-4</div></ProtectedRoute>} />
+            <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           </Routes>
         </BrowserRouter>
