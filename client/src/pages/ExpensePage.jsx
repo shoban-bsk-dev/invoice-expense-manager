@@ -85,6 +85,15 @@ export default function ExpensePage() {
     return () => { cancelled = true; };
   }, []);
 
+useEffect(() => {
+    if (!formOpen) return;
+    const t = setTimeout(() => {
+      const el = document.getElementById('expense-date');
+      if (el) el.focus();
+    }, 50);
+    return () => clearTimeout(t);
+  }, [formOpen]);
+
   const months = useMemo(() => {
     const set = new Set(expenses.map((e) => (e.expense_date || '').slice(0, 7)).filter(Boolean));
     set.add(currentMonthKey());
@@ -131,10 +140,30 @@ export default function ExpensePage() {
     setFormOpen(true);
   };
 
+  const validateField = (field, value, currentForm) => {
+    const f = currentForm || form;
+    if (field === 'expense_date') return value ? '' : 'Date is required';
+    if (field === 'category') return value ? '' : 'Category is required';
+    if (field === 'custom_category') {
+      if (f.category === 'Other' && !String(value).trim()) return 'Category is required';
+      return '';
+    }
+    if (field === 'amount') {
+      const amt = parseFloat(value);
+      if (value === '' || isNaN(amt) || amt <= 0) return 'Amount must be greater than 0';
+      return '';
+    }
+    return '';
+  };
+
   const set = (field) => (e) => {
     const value = e.target.value;
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setFormErrors((prev) => ({ ...prev, [field]: undefined }));
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      const err = validateField(field, value, next);
+      queueMicrotask(() => setFormErrors((errs) => ({ ...errs, [field]: err || undefined })));
+      return next;
+    });
   };
 
   const validate = () => {
@@ -320,6 +349,7 @@ export default function ExpensePage() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
+              id="expense-date"
               label="Date *"
               type="date"
               value={form.expense_date}
@@ -327,21 +357,25 @@ export default function ExpensePage() {
               error={formErrors.expense_date}
             />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+              <label htmlFor="expense-category" className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
               <select
+                id="expense-category"
                 value={form.category}
                 onChange={set('category')}
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${formErrors.category ? 'border-red-500' : 'border-gray-300'}`}
+                aria-required="true"
+                aria-describedby={formErrors.category ? 'expense-category-error' : undefined}
+                className={`w-full rounded-lg border px-3 py-2 min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${formErrors.category ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'}`}
               >
                 <option value="">Select category</option>
                 {categories.filter((c) => c !== 'all').map((c) => <option key={c} value={c}>{c}</option>)}
                 <option value="Other">Other</option>
               </select>
-              {formErrors.category && <p className="mt-1 text-sm text-red-600">{formErrors.category}</p>}
+              {formErrors.category && <p id="expense-category-error" className="mt-1 text-sm text-red-600">{formErrors.category}</p>}
             </div>
             {form.category === 'Other' && (
               <div className="md:col-span-2">
                 <Input
+                  id="expense-custom-category"
                   label="Custom Category *"
                   value={form.custom_category}
                   onChange={set('custom_category')}
@@ -365,15 +399,18 @@ export default function ExpensePage() {
                 <input
                   id="expense-amount"
                   type="number"
+                  inputMode="decimal"
                   min="0.01"
                   step="0.01"
                   value={form.amount}
                   onChange={set('amount')}
                   placeholder="0.00"
-                  className={`block w-full rounded-lg border pl-7 pr-3 py-2 text-right text-gray-900 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${formErrors.amount ? 'border-red-500' : 'border-gray-300'}`}
+                  aria-required="true"
+                  aria-describedby={formErrors.amount ? 'expense-amount-error' : undefined}
+                  className={`block w-full rounded-lg border pl-7 pr-3 py-2 min-h-[44px] text-right tabular-nums text-gray-900 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${formErrors.amount ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'}`}
                 />
               </div>
-              {formErrors.amount && <p className="mt-1 text-sm text-red-600">{formErrors.amount}</p>}
+              {formErrors.amount && <p id="expense-amount-error" className="mt-1 text-sm text-red-600">{formErrors.amount}</p>}
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
