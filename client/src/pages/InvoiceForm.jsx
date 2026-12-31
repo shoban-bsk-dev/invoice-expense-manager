@@ -166,7 +166,7 @@ export default function InvoiceForm() {
                 <select
                   value={form.status}
                   onChange={set('status')}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="pending">Pending</option>
                   <option value="paid">Paid</option>
@@ -186,7 +186,7 @@ export default function InvoiceForm() {
               </div>
               <div className="text-right">
                 <p className="text-sm text-gray-500">Total</p>
-                <p className="text-xl font-bold tabular-nums text-indigo-600">{formatCurrency(total)}</p>
+                <p className="text-xl font-bold tabular-nums text-blue-600">{formatCurrency(total)}</p>
               </div>
             </div>
           </Card>

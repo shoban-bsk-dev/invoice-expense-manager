@@ -158,7 +158,7 @@ export default function Signup() {
                 name="rememberMe"
                 checked={form.rememberMe}
                 onChange={handleChange}
-                className="rounded text-indigo-600 focus:ring-indigo-500"
+                className="rounded text-blue-600 focus:ring-blue-500"
               />
               Remember me
             </label>
@@ -175,7 +175,7 @@ export default function Signup() {
         <div className="px-6 py-4 text-center border-t border-gray-200">
           <p className="text-sm text-gray-600">
             Already have an account?{' '}
-            <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">
+            <Link to="/login" className="font-medium text-blue-600 hover:text-blue-700">
               Sign in
             </Link>
           </p>

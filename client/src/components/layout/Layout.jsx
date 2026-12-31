@@ -91,7 +91,7 @@ export default function Layout({ title, children }) {
           <div className="flex items-center gap-3">
             <button
               onClick={toggleCollapse}
-              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               aria-label="Toggle navigation"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -111,11 +111,11 @@ export default function Layout({ title, children }) {
           <div className="relative">
             <button
               onClick={() => setMenuOpen((m) => !m)}
-              className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               aria-haspopup="true"
               aria-expanded={menuOpen}
             >
-              <span className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">
+              <span className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
                 {(user?.name || 'U').charAt(0).toUpperCase()}
               </span>
               <span className="hidden sm:block text-sm text-gray-700">{user?.name || 'User'}</span>

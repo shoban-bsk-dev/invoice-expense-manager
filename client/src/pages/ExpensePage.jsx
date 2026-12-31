@@ -14,7 +14,7 @@ const CATEGORY_COLORS = {
   Travel: 'bg-purple-500',
   Utilities: 'bg-yellow-500',
   Rent: 'bg-red-500',
-  Salaries: 'bg-indigo-500',
+  Salaries: 'bg-blue-500',
   Marketing: 'bg-pink-500',
   Other: 'bg-gray-500',
 };
@@ -218,7 +218,7 @@ export default function ExpensePage() {
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
             </select>
@@ -226,13 +226,13 @@ export default function ExpensePage() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {categories.map((c) => <option key={c} value={c}>{c === 'all' ? 'All Categories' : c}</option>)}
             </select>
           </div>
 
-          <div className="mb-4 rounded-lg bg-indigo-50 border border-indigo-100 px-4 py-3 text-sm text-indigo-900">
+          <div className="mb-4 rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-900">
             <strong>{monthLabel(selectedMonth)}</strong>: {summary.count} {summary.count === 1 ? 'expense' : 'expenses'} totaling <strong className="tabular-nums">{formatCurrency(summary.total)}</strong>
           </div>
 
@@ -297,7 +297,7 @@ export default function ExpensePage() {
               <select
                 value={form.category}
                 onChange={set('category')}
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${formErrors.category ? 'border-red-500' : 'border-gray-300'}`}
+                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${formErrors.category ? 'border-red-500' : 'border-gray-300'}`}
               >
                 <option value="">Select category</option>
                 {categories.filter((c) => c !== 'all').map((c) => <option key={c} value={c}>{c}</option>)}
@@ -335,7 +335,7 @@ export default function ExpensePage() {
                   value={form.amount}
                   onChange={set('amount')}
                   placeholder="0.00"
-                  className={`block w-full rounded-lg border pl-7 pr-3 py-2 text-right text-gray-900 focus:ring-2 focus:ring-indigo-500 ${formErrors.amount ? 'border-red-500' : 'border-gray-300'}`}
+                  className={`block w-full rounded-lg border pl-7 pr-3 py-2 text-right text-gray-900 focus:ring-2 focus:ring-blue-500 ${formErrors.amount ? 'border-red-500' : 'border-gray-300'}`}
                 />
               </div>
               {formErrors.amount && <p className="mt-1 text-sm text-red-600">{formErrors.amount}</p>}
@@ -346,7 +346,7 @@ export default function ExpensePage() {
                 value={form.notes}
                 onChange={set('notes')}
                 rows={2}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Additional notes"
               />
             </div>

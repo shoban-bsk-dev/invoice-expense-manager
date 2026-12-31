@@ -100,11 +100,11 @@ export default function Login() {
                 name="rememberMe"
                 checked={form.rememberMe}
                 onChange={handleChange}
-                className="rounded text-indigo-600 focus:ring-indigo-500"
+                className="rounded text-blue-600 focus:ring-blue-500"
               />
               Remember me
             </label>
-            <Link to="/forgot-password" className="text-indigo-600 hover:text-indigo-700">
+            <Link to="/forgot-password" className="text-blue-600 hover:text-blue-700">
               Forgot password?
             </Link>
           </div>
@@ -120,7 +120,7 @@ export default function Login() {
         <div className="px-6 py-4 text-center border-t border-gray-200">
           <p className="text-sm text-gray-600">
             Don't have an account?{' '}
-            <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">
+            <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-700">
               Sign up
             </Link>
           </p>

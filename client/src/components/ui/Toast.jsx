@@ -25,7 +25,7 @@ export const ToastProvider = ({ children }) => {
   const variantStyles = {
     success: 'bg-green-600',
     error: 'bg-red-600',
-    info: 'bg-indigo-600',
+    info: 'bg-blue-600',
     warning: 'bg-amber-600',
   };
 

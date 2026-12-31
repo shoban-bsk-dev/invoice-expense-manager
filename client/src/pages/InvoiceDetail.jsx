@@ -131,7 +131,7 @@ export default function InvoiceDetail() {
           </div>
           <div className="pb-6 flex justify-between text-base font-bold">
             <span className="text-gray-900">Total</span>
-            <span className="tabular-nums text-indigo-600">{formatCurrency(total)}</span>
+            <span className="tabular-nums text-blue-600">{formatCurrency(total)}</span>
           </div>
         </Card>
 
