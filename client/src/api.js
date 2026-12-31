@@ -27,9 +27,12 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response && err.response.status === 401) {
-      removeTokenFromStorage();
-      removeUserFromStorage();
-      window.location.href = '/login';
+      const isLogin = String(err.config?.url || '').includes('/auth/login');
+      if (!isLogin && getTokenFromStorage()) {
+        removeTokenFromStorage();
+        removeUserFromStorage();
+        if (window.location.pathname !== '/login') window.location.href = '/login';
+      }
       return Promise.reject(err);
     }
     const status = err.response ? err.response.status : 0;
