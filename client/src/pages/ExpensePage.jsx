@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
@@ -66,12 +66,12 @@ export default function ExpensePage() {
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const keepOpenRef = useRef(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [keepOpen, setKeepOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -113,7 +113,7 @@ export default function ExpensePage() {
     setEditing(null);
     setForm(emptyForm());
     setFormErrors({});
-    setKeepOpen(false);
+    keepOpenRef.current = false;
     setFormOpen(true);
   };
 
@@ -168,10 +168,10 @@ export default function ExpensePage() {
       } else {
         await api.post('/expenses', payload);
         toast.success('Expense added');
-        if (keepOpen) {
+        if (keepOpenRef.current) {
           setForm(emptyForm());
           setFormErrors({});
-          setKeepOpen(false);
+          keepOpenRef.current = false;
         } else {
           setFormOpen(false);
         }
@@ -388,11 +388,11 @@ export default function ExpensePage() {
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" type="button" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
-            <Button variant="primary" type="submit" loading={saving} onClick={() => setKeepOpen(false)}>
+            <Button variant="primary" type="submit" loading={saving} onClick={() => { keepOpenRef.current = false; }}>
               {editing ? 'Update Expense' : 'Save Expense'}
             </Button>
             {!editing && (
-              <Button variant="outline" type="submit" loading={saving} onClick={() => setKeepOpen(true)}>
+              <Button variant="outline" type="submit" loading={saving} onClick={() => { keepOpenRef.current = true; }}>
                 Save & Add Another
               </Button>
             )}
