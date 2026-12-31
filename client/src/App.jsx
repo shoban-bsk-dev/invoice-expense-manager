@@ -12,6 +12,7 @@ const InvoiceList = lazy(() => import('./pages/InvoiceList'));
 const InvoiceForm = lazy(() => import('./pages/InvoiceForm'));
 const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
 const ExpensePage = lazy(() => import('./pages/ExpensePage'));
+const ExpenseForm = lazy(() => import('./pages/ExpenseForm'));
 
 const RouteSkeleton = () => (
   <div className="min-h-screen bg-gray-50 p-8">
@@ -50,6 +51,8 @@ export default function App() {
                 <Route path="/invoices/:id" element={<ProtectedRoute><InvoiceDetail /></ProtectedRoute>} />
                 <Route path="/invoices/:id/edit" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
                 <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
+<Route path="/expenses/new" element={<ProtectedRoute><ExpenseForm /></ProtectedRoute>} />
+<Route path="/expenses/:id/edit" element={<ProtectedRoute><ExpenseForm /></ProtectedRoute>} />
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               </Routes>
             </Suspense>
