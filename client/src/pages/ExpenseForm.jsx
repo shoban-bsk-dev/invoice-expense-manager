@@ -40,7 +40,13 @@ export default function ExpenseForm() {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(isEdit);
-  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const el = document.getElementById('expense-date');
+      if (el) el.focus();
+    }, 50);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!isEdit) return;
