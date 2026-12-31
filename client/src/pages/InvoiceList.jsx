@@ -1,0 +1,267 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../api';
+import { useToast } from '../components/ui/Toast';
+import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
+
+const STATUSES = [
+  { value: 'all', label: 'All Statuses' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'overdue', label: 'Overdue' },
+];
+
+const PAGE_SIZE = 10;
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(amount || 0);
+}
+
+function StatusBadge({ status }) {
+  const variants = { paid: 'paid', pending: 'pending', overdue: 'overdue', draft: 'draft', sent: 'sent' };
+  return <Badge variant={variants[status] || 'default'}>{status}</Badge>;
+}
+
+function SkeletonRow() {
+  return (
+    <tr className="border-b border-gray-100">
+      <td className="px-4 py-3"><div className="h-4 w-16 animate-pulse bg-gray-200 rounded" /></td>
+      <td className="px-4 py-3"><div className="h-4 w-32 animate-pulse bg-gray-200 rounded" /></td>
+      <td className="px-4 py-3"><div className="h-4 w-24 animate-pulse bg-gray-200 rounded" /></td>
+      <td className="px-4 py-3"><div className="h-4 w-20 animate-pulse bg-gray-200 rounded" /></td>
+      <td className="px-4 py-3"><div className="h-5 w-20 animate-pulse bg-gray-200 rounded-full" /></td>
+      <td className="px-4 py-3"><div className="h-4 w-24 animate-pulse bg-gray-200 rounded" /></td>
+    </tr>
+  );
+}
+
+export default function InvoiceList() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const isAdmin = user?.role === 'admin';
+
+  const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    api.get('/invoices')
+      .then(({ data }) => { if (!cancelled) setInvoices(data.invoices || []); })
+      .catch((err) => { console.error(err); if (!cancelled) toast.error('Failed to load invoices'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const filtered = useMemo(() => {
+    let rows = invoices;
+    if (statusFilter !== 'all') rows = rows.filter((i) => i.status === statusFilter);
+    if (dateFrom) rows = rows.filter((i) => new Date(i.due_date) >= new Date(dateFrom));
+    if (dateTo) rows = rows.filter((i) => new Date(i.due_date) <= new Date(dateTo));
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      rows = rows.filter((i) =>
+        i.client_name?.toLowerCase().includes(q) || String(i.id).includes(q)
+      );
+    }
+    return rows;
+  }, [invoices, statusFilter, dateFrom, dateTo, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
+
+  useEffect(() => { setPage(1); }, [search, statusFilter, dateFrom, dateTo]);
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/invoices/${deleteTarget.id}`);
+      setInvoices((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      toast.success('Invoice deleted');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to delete invoice');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handlePdf = async (invoice) => {
+    try {
+      const res = await api.get(`/invoices/${invoice.id}/pdf`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `invoice-${invoice.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('PDF downloaded');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to generate PDF');
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar active="invoices" />
+      <div className="flex-1 flex flex-col">
+        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
+            <p className="text-sm text-gray-500">
+              {isAdmin ? 'All users invoices' : 'Your invoices'} · {filtered.length} total
+            </p>
+          </div>
+          <Button variant="primary" onClick={() => navigate('/invoices/new')}>
+            + New Invoice
+          </Button>
+        </header>
+
+        <main className="flex-1 p-6 overflow-y-auto">
+          <Card>
+            <div className="p-4 border-b border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+              <Input
+                label="Search"
+                placeholder="Search client or invoice #…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Due From</label>
+                <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Due To</label>
+                <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-gray-500 border-b border-gray-200 bg-gray-50">
+                    <th className="px-4 py-3 font-medium">Invoice #</th>
+                    <th className="px-4 py-3 font-medium">Client</th>
+                    <th className="px-4 py-3 font-medium">Due Date</th>
+                    <th className="px-4 py-3 font-medium text-right">Amount</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading && Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
+                  {!loading && pageRows.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="px-4 py-12 text-center">
+                        <div className="text-gray-400 mb-2">No invoices found</div>
+                        <Button variant="secondary" size="sm" onClick={() => navigate('/invoices/new')}>
+                          Create your first invoice
+                        </Button>
+                      </td>
+                    </tr>
+                  )}
+                  {!loading && pageRows.map((inv) => (
+                    <tr key={inv.id} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="px-4 py-3 text-gray-700">#{inv.id}</td>
+                      <td className="px-4 py-3 text-gray-900 font-medium">{inv.client_name}</td>
+                      <td className="px-4 py-3 text-gray-700">{new Date(inv.due_date).toLocaleDateString()}</td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums text-gray-900">
+                        {formatCurrency(Number(inv.amount) + Number(inv.tax || 0))}
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}`)} title="View">👁</Button>
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}/edit`)} title="Edit">✏️</Button>
+                          <Button variant="ghost" size="sm" onClick={() => handlePdf(inv)} title="Download PDF">📄</Button>
+                          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(inv)} title="Delete" className="text-red-600 hover:bg-red-50">🗑</Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+              <span className="text-sm text-gray-500">
+                Page {currentPage} of {totalPages} ({filtered.length} invoices)
+              </span>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+                <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</Button>
+              </div>
+            </div>
+          </Card>
+        </main>
+      </div>
+
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Invoice">
+        <p className="text-gray-700 mb-4">
+          Are you sure you want to delete invoice <strong>#{deleteTarget?.id}</strong> ({deleteTarget?.client_name})?
+          This cannot be undone.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+          <Button variant="danger" onClick={handleDelete} loading={deleting}>Delete</Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function Sidebar({ active }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const links = [
+    { key: 'dashboard', label: 'Dashboard', icon: '📊', to: '/dashboard' },
+    { key: 'invoices', label: 'Invoices', icon: '🧾', to: '/invoices' },
+    { key: 'expenses', label: 'Expenses', icon: '💳', to: '/expenses' },
+  ];
+  return (
+    <aside className="w-64 bg-gray-900 text-white flex flex-col">
+      <div className="p-6"><h1 className="text-xl font-bold">Invoice & Expense Manager</h1></div>
+      <nav className="flex-1 px-4">
+        {links.map((l) => (
+          <Link key={l.key} to={l.to} className={`flex items-center gap-3 px-4 py-3 rounded-lg mb-1 transition-colors ${active === l.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
+            <span>{l.icon}</span>{l.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="p-4">
+        <div className="text-sm text-gray-300 mb-2">{user?.name || 'User'} · {user?.role || 'staff'}</div>
+        <Button variant="ghost" size="sm" onClick={() => { logout(); navigate('/login'); }} className="w-full">Logout</Button>
+      </div>
+    </aside>
+  );
+}
