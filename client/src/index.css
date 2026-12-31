@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    font-family: 'Inter Variable', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 body {
   @apply bg-gray-50;
+}
+
+/* Slashed zero for invoice IDs (opt-in via .invoice-id) */
+.invoice-id {
+  font-feature-settings: 'zero';
 }

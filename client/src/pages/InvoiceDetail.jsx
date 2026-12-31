@@ -106,7 +106,7 @@ export default function InvoiceDetail() {
           <div className="flex items-start justify-between border-b border-gray-200 pb-6">
             <div>
               <p className="text-3xl font-bold text-gray-900">INVOICE</p>
-              <p className="text-sm text-gray-500 mt-1">#{invoice.id}</p>
+              <p className="text-sm text-gray-500 mt-1 invoice-id">#{invoice.id}</p>
             </div>
             <div className="text-right">
               <StatusBadge status={invoice.status} />
