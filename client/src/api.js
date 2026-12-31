@@ -23,6 +23,17 @@ api.interceptors.response.use(
     if (err.response && err.response.status === 401) {
       localStorage.removeItem('token');
       window.location.href = '/login';
+      return Promise.reject(err);
+    }
+    const status = err.response ? err.response.status : 0;
+    const message =
+      status >= 500
+        ? 'Server error. Please try again.'
+        : status === 0
+          ? 'Network error. Check your connection and try again.'
+          : null;
+    if (message) {
+      window.dispatchEvent(new CustomEvent('app:toast', { detail: { message, type: 'error' } }));
     }
     return Promise.reject(err);
   }
