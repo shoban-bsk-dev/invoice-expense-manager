@@ -1,4 +1,12 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  getTokenFromStorage,
+  getUserFromStorage,
+  setTokenInStorage,
+  setUserInStorage,
+  removeTokenFromStorage,
+  removeUserFromStorage,
+} from '../authStorage';
 
 const AuthContext = createContext(null);
 
@@ -9,8 +17,8 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [token, setTokenState] = useState(() => localStorage.getItem('token') || null);
-  const [user, setUser] = useState(null);
+  const [token, setTokenState] = useState(() => getTokenFromStorage() || null);
+  const [user, setUser] = useState(() => getUserFromStorage() || null);
 
   useEffect(() => {
     if (token) {
@@ -18,14 +26,16 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const login = (newToken, newUser) => {
-    localStorage.setItem('token', newToken);
+  const login = (newToken, newUser, rememberMe = false) => {
+    setTokenInStorage(newToken, rememberMe);
+    setUserInStorage(newUser, rememberMe);
     setTokenState(newToken);
     setUser(newUser);
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
+    removeTokenFromStorage();
+    removeUserFromStorage();
     setTokenState(null);
     setUser(null);
   };

@@ -125,6 +125,42 @@ export default function InvoiceDetail() {
             </div>
           </div>
 
+          {invoice.line_items && invoice.line_items.length > 0 && (
+            <div className="py-6">
+              <p className="text-sm font-semibold text-gray-700 mb-2">Line Items</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50 border-b border-gray-200">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">Description</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">Qty</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">Rate</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {invoice.line_items.map((item) => (
+                      <tr key={item.id} className="text-gray-700">
+                        <td className="px-4 py-3">{item.description}</td>
+                        <td className="px-4 py-3">{Number(item.quantity).toLocaleString()}</td>
+                        <td className="px-4 py-3">{formatCurrency(Number(item.rate))}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(Number(item.amount))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t border-gray-200 font-bold">
+                    <tr>
+                      <td colSpan="3" className="px-4 py-3 text-right">Line Items Total</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {formatCurrency(invoice.line_items.reduce((s, i) => s + Number(i.amount || 0), 0))}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          )}
+
           <div className="py-4 border-t border-gray-200 flex justify-between text-sm">
             <span className="text-gray-500">Tax</span>
             <span className="tabular-nums text-gray-900">{formatCurrency(Number(invoice.tax || 0))}</span>

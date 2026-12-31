@@ -1,4 +1,10 @@
 import axios from 'axios';
+import {
+  getTokenFromStorage,
+  setTokenInStorage,
+  removeTokenFromStorage,
+  removeUserFromStorage,
+} from './authStorage';
 
 const API_BASE = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api`
@@ -10,7 +16,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getTokenFromStorage();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -21,7 +27,8 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response && err.response.status === 401) {
-      localStorage.removeItem('token');
+      removeTokenFromStorage();
+      removeUserFromStorage();
       window.location.href = '/login';
       return Promise.reject(err);
     }
@@ -39,14 +46,10 @@ api.interceptors.response.use(
   }
 );
 
-export const setToken = (token) => {
-  if (token) {
-    localStorage.setItem('token', token);
-  } else {
-    localStorage.removeItem('token');
-  }
+export const setToken = (token, rememberMe = false) => {
+  setTokenInStorage(token, rememberMe);
 };
 
-export const getToken = () => localStorage.getItem('token');
+export const getToken = () => getTokenFromStorage();
 
 export default api;

@@ -19,16 +19,12 @@ router.use(authenticateToken);
 
 // POST /api/invoices (create, requires auth)
 router.post('/', async (req, res) => {
+  const client = await pool.connect();
   try {
-    const { client_name, amount, tax, due_date, status } = req.body;
+    const { client_name, amount, tax, due_date, status, line_items } = req.body;
 
     if (!client_name || String(client_name).trim() === '') {
       return res.status(400).json({ error: 'client_name is required', statusCode: 400 });
-    }
-
-    const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      return res.status(400).json({ error: 'amount must be greater than 0', statusCode: 400 });
     }
 
     const due = parseDate(due_date);
@@ -39,17 +35,60 @@ router.post('/', async (req, res) => {
     const taxNum = tax === undefined || tax === null ? 0 : parseFloat(tax);
     const statusVal = status || 'pending';
 
-    const result = await pool.query(
+    await client.query('BEGIN');
+
+    let amountNum = amount === undefined || amount === null ? 0 : parseFloat(amount);
+    let itemsToInsert = line_items || [];
+
+    if (itemsToInsert.length > 0) {
+      amountNum = itemsToInsert.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
+    }
+
+    if (isNaN(amountNum) || amountNum <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'amount must be greater than 0', statusCode: 400 });
+    }
+
+    const result = await client.query(
       `INSERT INTO invoices (user_id, client_name, amount, tax, due_date, status)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id, user_id, client_name, amount, tax, due_date, status, created_at`,
       [req.user.id, String(client_name).trim(), amountNum, taxNum, due_date, statusVal]
     );
 
-    res.status(201).json({ message: 'Invoice created', invoice: result.rows[0] });
+    const invoiceId = result.rows[0].id;
+
+    for (const item of itemsToInsert) {
+      const desc = String(item.description || '').trim();
+      if (!desc) continue;
+      const qty = parseFloat(item.quantity) || 1;
+      const rate = parseFloat(item.rate) || 0;
+      const itemAmt = parseFloat(item.amount) || (qty * rate);
+      await client.query(
+        `INSERT INTO invoice_line_items (invoice_id, description, quantity, rate, amount)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [invoiceId, desc, qty, rate, itemAmt]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    // Fetch line items to return
+    const itemsResult = await pool.query(
+      'SELECT * FROM invoice_line_items WHERE invoice_id = $1 ORDER BY id',
+      [invoiceId]
+    );
+
+    res.status(201).json({
+      message: 'Invoice created',
+      invoice: { ...result.rows[0], line_items: itemsResult.rows },
+    });
   } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
     console.error(err);
     res.status(500).json({ error: 'Server error', statusCode: 500 });
+  } finally {
+    client.release();
   }
 });
 
@@ -99,7 +138,13 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Invoice not found', statusCode: 404 });
     }
 
-    res.json({ invoice: result.rows[0] });
+    const invoice = result.rows[0];
+    const itemsResult = await pool.query(
+      'SELECT * FROM invoice_line_items WHERE invoice_id = $1 ORDER BY id',
+      [invoiceId]
+    );
+
+    res.json({ invoice: { ...invoice, line_items: itemsResult.rows } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error', statusCode: 500 });
@@ -108,13 +153,14 @@ router.get('/:id', async (req, res) => {
 
 // PUT /api/invoices/:id (update, owner or admin only)
 router.put('/:id', async (req, res) => {
+  const client = await pool.connect();
   try {
     const invoiceId = parseInt(req.params.id, 10);
     if (isNaN(invoiceId)) {
       return res.status(400).json({ error: 'Invalid invoice id', statusCode: 400 });
     }
 
-    const { client_name, amount, tax, due_date, status } = req.body;
+    const { client_name, amount, tax, due_date, status, line_items } = req.body;
 
     let query = 'SELECT * FROM invoices WHERE id = $1';
     const params = [invoiceId];
@@ -123,10 +169,12 @@ router.put('/:id', async (req, res) => {
       params.push(req.user.id);
     }
 
-    const existing = await pool.query(query, params);
+    const existing = await client.query(query, params);
     if (existing.rows.length === 0) {
       return res.status(404).json({ error: 'Invoice not found or not authorized', statusCode: 404 });
     }
+
+    await client.query('BEGIN');
 
     const updates = [];
     const values = [];
@@ -134,15 +182,18 @@ router.put('/:id', async (req, res) => {
 
     if (client_name !== undefined) {
       if (String(client_name).trim() === '') {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: 'client_name cannot be empty', statusCode: 400 });
       }
       updates.push(`client_name = $${paramIndex++}`);
       values.push(String(client_name).trim());
     }
 
+    let amountNum = null;
     if (amount !== undefined) {
-      const amountNum = parseFloat(amount);
+      amountNum = parseFloat(amount);
       if (isNaN(amountNum) || amountNum <= 0) {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: 'amount must be greater than 0', statusCode: 400 });
       }
       updates.push(`amount = $${paramIndex++}`);
@@ -152,6 +203,7 @@ router.put('/:id', async (req, res) => {
     if (tax !== undefined) {
       const taxNum = parseFloat(tax);
       if (isNaN(taxNum)) {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: 'tax must be a valid number', statusCode: 400 });
       }
       updates.push(`tax = $${paramIndex++}`);
@@ -161,6 +213,7 @@ router.put('/:id', async (req, res) => {
     if (due_date !== undefined) {
       const due = parseDate(due_date);
       if (!due) {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: 'due_date must be a valid date', statusCode: 400 });
       }
       updates.push(`due_date = $${paramIndex++}`);
@@ -172,21 +225,52 @@ router.put('/:id', async (req, res) => {
       values.push(status);
     }
 
-    if (updates.length === 0) {
-      return res.status(400).json({ error: 'No fields to update', statusCode: 400 });
+    if (updates.length > 0) {
+      values.push(invoiceId);
+      await client.query(
+        `UPDATE invoices SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING id, user_id, client_name, amount, tax, due_date, status, created_at`,
+        values
+      );
     }
 
-    values.push(invoiceId);
+    // Replace line items if provided
+    if (line_items !== undefined) {
+      await client.query('DELETE FROM invoice_line_items WHERE invoice_id = $1', [invoiceId]);
+      for (const item of line_items) {
+        const desc = String(item.description || '').trim();
+        if (!desc) continue;
+        const qty = parseFloat(item.quantity) || 1;
+        const rate = parseFloat(item.rate) || 0;
+        const itemAmt = parseFloat(item.amount) || (qty * rate);
+        await client.query(
+          `INSERT INTO invoice_line_items (invoice_id, description, quantity, rate, amount)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [invoiceId, desc, qty, rate, itemAmt]
+        );
+      }
+    }
 
-    const result = await pool.query(
-      `UPDATE invoices SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING id, user_id, client_name, amount, tax, due_date, status, created_at`,
-      values
+    await client.query('COMMIT');
+
+    const invResult = await pool.query(
+      'SELECT * FROM invoices WHERE id = $1',
+      [invoiceId]
+    );
+    const itemsResult = await pool.query(
+      'SELECT * FROM invoice_line_items WHERE invoice_id = $1 ORDER BY id',
+      [invoiceId]
     );
 
-    res.json({ message: 'Invoice updated', invoice: result.rows[0] });
+    res.json({
+      message: 'Invoice updated',
+      invoice: { ...invResult.rows[0], line_items: itemsResult.rows },
+    });
   } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
     console.error(err);
     res.status(500).json({ error: 'Server error', statusCode: 500 });
+  } finally {
+    client.release();
   }
 });
 
@@ -240,6 +324,12 @@ router.get('/:id/pdf', async (req, res) => {
 
     const inv = result.rows[0];
 
+    const itemsResult = await pool.query(
+      'SELECT * FROM invoice_line_items WHERE invoice_id = $1 ORDER BY id',
+      [invoiceId]
+    );
+    const lineItems = itemsResult.rows;
+
     const doc = new PDFDocument({ size: 'A4', margin: 50 });
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -248,17 +338,41 @@ router.get('/:id/pdf', async (req, res) => {
 
     doc.fontSize(26).text('INVOICE', { align: 'center' });
     doc.moveDown();
-    doc.fontSize(12).text(`Invoice #: ${inv.id}`);
+    doc.fontSize(12).text(`Invoice #: INV-${String(inv.id).padStart(4, '0')}`);
     doc.text(`Client: ${inv.client_name}`);
     doc.text(`Due Date: ${inv.due_date}`);
     doc.text(`Status: ${inv.status}`);
     doc.moveDown();
-    doc.fontSize(12).text(`Amount: $${Number(inv.amount).toFixed(2)}`, { align: 'right' });
-    doc.text(`Tax: $${Number(inv.tax || 0).toFixed(2)}`, { align: 'right' });
-    doc.text(`Total: $${Number(inv.amount + (inv.tax || 0)).toFixed(2)}`, { align: 'right' });
-    doc.moveDown();
-    doc.text('Items:');
-    doc.text(`- ${inv.client_name} — $${Number(inv.amount).toFixed(2)}`);
+
+    if (lineItems.length > 0) {
+      doc.fontSize(12).text('Items', { underline: true });
+      doc.moveDown(0.5);
+      const startY = doc.y;
+      doc.fontSize(10);
+      doc.text('Description', 50, doc.y);
+      doc.text('Qty', 300, doc.y);
+      doc.text('Rate', 360, doc.y);
+      doc.text('Amount', 450, doc.y, { align: 'right' });
+      doc.moveDown(0.5);
+      let y = doc.y;
+      for (const item of lineItems) {
+        doc.text(item.description, 50, y);
+        doc.text(String(item.quantity), 300, y);
+        doc.text('$' + Number(item.rate).toFixed(2), 360, y);
+        doc.text('$' + Number(item.amount).toFixed(2), 450, y, { align: 'right' });
+        y += 20;
+      }
+      doc.y = y + 10;
+      doc.moveDown();
+    }
+
+    const subtotal = Number(inv.amount);
+    const taxAmt = Number(inv.tax || 0);
+    const total = subtotal + taxAmt;
+
+    doc.fontSize(12).text(`Subtotal: $${subtotal.toFixed(2)}`, { align: 'right' });
+    doc.text(`Tax: $${taxAmt.toFixed(2)}`, { align: 'right' });
+    doc.fontSize(14).text(`Total: $${total.toFixed(2)}`, { align: 'right' });
     doc.moveDown();
     doc.fontSize(10).text('Generated by Invoice & Expense Manager', { align: 'center', color: '#666' });
 

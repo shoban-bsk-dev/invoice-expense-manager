@@ -52,7 +52,7 @@ export default function Login() {
     setServerError('');
     try {
       const res = await api.post('/auth/login', { email: form.email, password: form.password });
-      login(res.data.token, res.data.user);
+      login(res.data.token, res.data.user, form.rememberMe);
       showToast('Login successful', 'success');
       navigate('/dashboard');
     } catch (err) {

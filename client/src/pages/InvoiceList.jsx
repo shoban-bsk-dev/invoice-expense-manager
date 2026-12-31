@@ -194,7 +194,7 @@ export default function InvoiceList() {
                   )}
                   {!loading && pageRows.map((inv) => (
                     <tr key={inv.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="px-4 py-3 text-gray-700">#{inv.id}</td>
+                      <td className="px-4 py-3 text-gray-700">INV-{String(inv.id).padStart(4, '0')}</td>
                       <td className="px-4 py-3 text-gray-900 font-medium">{inv.client_name}</td>
                       <td className="px-4 py-3 text-gray-700">{new Date(inv.due_date).toLocaleDateString()}</td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums text-gray-900">
@@ -233,7 +233,7 @@ export default function InvoiceList() {
               {!loading && pageRows.map((inv) => (
                 <Card key={inv.id} className="mb-3 border-l-4 border-blue-500 p-4 bg-white">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-gray-700">#{inv.id}</span>
+                    <span className="text-xs font-bold text-gray-700">INV-{String(inv.id).padStart(4, '0')}</span>
                     <StatusBadge status={inv.status} />
                   </div>
                   <div className="flex justify-between items-baseline mb-2">

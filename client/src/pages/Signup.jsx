@@ -76,7 +76,7 @@ export default function Signup() {
         fullName: form.fullName,
         role: form.role,
       });
-      login(res.data.token, res.data.user);
+      login(res.data.token, res.data.user, form.rememberMe);
       showToast('Account created successfully', 'success');
       navigate('/dashboard');
     } catch (err) {
@@ -138,18 +138,23 @@ export default function Signup() {
             autoComplete="new-password"
             showPassword
           />
-          <Input
-            label="Role"
-            type="text"
-            name="role"
-            value={form.role}
-            onChange={handleChange}
-            required
-            disabled
-            className="bg-gray-100 cursor-not-allowed"
-          />
+          <div className="mb-4">
+            <label htmlFor="signup-role" className="block text-sm font-medium text-gray-700 mb-1">
+              Role
+            </label>
+            <select
+              id="signup-role"
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+            >
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
           <p className="text-xs text-gray-500">
-            New accounts are created as Staff. Role cannot be changed during signup.
+            Role selectable during account creation. Staff is the default for new accounts.
           </p>
           <div className="flex items-center gap-2 text-sm">
             <label className="flex items-center gap-2 cursor-pointer">
