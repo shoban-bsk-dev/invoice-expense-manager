@@ -2,6 +2,9 @@ import { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import api, { setToken, getToken } from './api';
 
+const AuthContext = createContext(null);
+const useAuth = () => useContext(AuthContext);
+
 const ToastContext = createContext(null);
 const useToast = () => useContext(ToastContext);
 
@@ -32,8 +35,6 @@ const ToastProvider = ({ children }) => {
     </ToastContext.Provider>
   );
 };
-
-const useAuth = () => useContext(AuthContext);
 
 const AuthProvider = ({ children }) => {
   const [token, setTokenState] = useState(getToken());
