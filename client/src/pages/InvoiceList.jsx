@@ -50,6 +50,7 @@ export default function InvoiceList() {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -67,19 +68,24 @@ export default function InvoiceList() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+
   const filtered = useMemo(() => {
     let rows = invoices;
     if (statusFilter !== 'all') rows = rows.filter((i) => i.status === statusFilter);
     if (dateFrom) rows = rows.filter((i) => new Date(i.due_date) >= new Date(dateFrom));
     if (dateTo) rows = rows.filter((i) => new Date(i.due_date) <= new Date(dateTo));
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.trim().toLowerCase();
       rows = rows.filter((i) =>
         i.client_name?.toLowerCase().includes(q) || String(i.id).includes(q)
       );
     }
     return rows;
-  }, [invoices, statusFilter, dateFrom, dateTo, search]);
+  }, [invoices, statusFilter, dateFrom, dateTo, debouncedSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);

@@ -1,16 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import api from './api';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
 import GlobalToaster from './components/GlobalToaster';
 import ErrorBoundary from './components/ErrorBoundary';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
-import Dashboard from './pages/Dashboard';
-import InvoiceList from './pages/InvoiceList';
-import InvoiceForm from './pages/InvoiceForm';
-import InvoiceDetail from './pages/InvoiceDetail';
-import ExpensePage from './pages/ExpensePage';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const InvoiceList = lazy(() => import('./pages/InvoiceList'));
+const InvoiceForm = lazy(() => import('./pages/InvoiceForm'));
+const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
+const ExpensePage = lazy(() => import('./pages/ExpensePage'));
+
+const RouteSkeleton = () => (
+  <div className="min-h-screen bg-gray-50 p-8">
+    <div className="max-w-3xl mx-auto animate-pulse space-y-6">
+      <div className="h-8 w-40 bg-gray-200 rounded" />
+      <div className="h-96 bg-white rounded-xl border border-gray-200" />
+    </div>
+  </div>
+);
 
 const ProtectedRoute = ({ children }) => {
   const { token } = useAuth();
@@ -29,16 +39,18 @@ export default function App() {
         <GlobalToaster />
         <AuthProvider>
           <BrowserRouter>
-            <Routes>
-              <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-              <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
-              <Route path="/invoices" element={<ProtectedRoute><InvoiceList /></ProtectedRoute>} />
-              <Route path="/invoices/new" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
-              <Route path="/invoices/:id" element={<ProtectedRoute><InvoiceDetail /></ProtectedRoute>} />
-              <Route path="/invoices/:id/edit" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
-              <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
-              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            </Routes>
+            <Suspense fallback={<RouteSkeleton />}>
+              <Routes>
+                <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+                <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+                <Route path="/invoices" element={<ProtectedRoute><InvoiceList /></ProtectedRoute>} />
+                <Route path="/invoices/new" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
+                <Route path="/invoices/:id" element={<ProtectedRoute><InvoiceDetail /></ProtectedRoute>} />
+                <Route path="/invoices/:id/edit" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
+                <Route path="/expenses" element={<ProtectedRoute><ExpensePage /></ProtectedRoute>} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>
