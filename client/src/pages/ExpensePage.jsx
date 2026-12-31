@@ -263,7 +263,7 @@ export default function ExpensePage() {
                       <td className="px-4 py-3 text-gray-700">{new Date(exp.expense_date).toLocaleDateString()}</td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-2 text-gray-900">
-                          <span className={`w-2.5 h-2.5 rounded-full ${categoryColor(exp.category)}`} />
+                          <span className={`w-2 h-2 rounded-full ${categoryColor(exp.category)}`} />
                           {exp.category}
                         </span>
                       </td>
@@ -298,7 +298,7 @@ export default function ExpensePage() {
                 <Card key={exp.id} className="mb-3 border-l-4 border-red-500 p-4 bg-white">
                   <div className="flex items-center justify-between mb-2">
                     <span className="inline-flex items-center gap-2 text-gray-900">
-                      <span className={`w-2.5 h-2.5 rounded-full ${categoryColor(exp.category)}`} />
+                      <span className={`w-2 h-2 rounded-full ${categoryColor(exp.category)}`} />
                       {exp.category}
                     </span>
                     <span className="text-right font-bold tabular-nums text-red-600">{formatCurrency(Number(exp.amount))}</span>
