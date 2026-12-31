@@ -197,10 +197,10 @@ export default function InvoiceList() {
                       <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}`)} title="View">👁</Button>
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}/edit`)} title="Edit">✏️</Button>
-                          <Button variant="ghost" size="sm" onClick={() => handlePdf(inv)} title="Download PDF">📄</Button>
-                          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(inv)} title="Delete" className="text-red-600 hover:bg-red-50">🗑</Button>
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}`)} aria-label="View invoice" title="View"><span aria-hidden="true">👁</span></Button>
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/invoices/${inv.id}/edit`)} aria-label="Edit invoice" title="Edit"><span aria-hidden="true">✏️</span></Button>
+                          <Button variant="ghost" size="sm" onClick={() => handlePdf(inv)} aria-label="Download PDF" title="Download PDF"><span aria-hidden="true">📄</span></Button>
+                          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(inv)} aria-label="Delete invoice" title="Delete" className="text-red-600 hover:bg-red-50"><span aria-hidden="true">🗑</span></Button>
                         </div>
                       </td>
                     </tr>

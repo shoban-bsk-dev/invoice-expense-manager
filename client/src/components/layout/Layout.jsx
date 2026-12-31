@@ -24,6 +24,7 @@ function SidebarContent({ collapsed, onNavigate }) {
             end={l.to === '/dashboard'}
             onClick={onNavigate}
             title={collapsed ? l.label : undefined}
+            aria-label={collapsed ? l.label : undefined}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-lg mb-1 transition-colors ${
                 collapsed ? 'justify-center' : ''
@@ -34,7 +35,7 @@ function SidebarContent({ collapsed, onNavigate }) {
               }`
             }
           >
-            <span className="text-lg">{l.icon}</span>
+            <span className="text-lg" aria-hidden={!collapsed}>{l.icon}</span>
             {!collapsed && <span className="text-sm">{l.label}</span>}
           </NavLink>
         ))}
@@ -47,9 +48,10 @@ function SidebarContent({ collapsed, onNavigate }) {
         )}
         <button
           onClick={() => { logout(); }}
-          className="w-full text-left text-xs text-gray-300 hover:text-white px-2 py-1 rounded hover:bg-gray-800"
+          className="w-full text-left text-xs text-gray-300 hover:text-white px-2 py-1 rounded hover:bg-gray-800 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          aria-label={collapsed ? 'Logout' : undefined}
         >
-          {collapsed ? '🚪' : 'Logout'}
+          <span aria-hidden={!collapsed}>{collapsed ? '🚪' : 'Logout'}</span>
         </button>
       </div>
     </div>
@@ -115,7 +117,7 @@ export default function Layout({ title, children }) {
               aria-haspopup="true"
               aria-expanded={menuOpen}
             >
-              <span className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
+              <span className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold" aria-hidden="true">
                 {(user?.name || 'U').charAt(0).toUpperCase()}
               </span>
               <span className="hidden sm:block text-sm text-gray-700">{user?.name || 'User'}</span>
