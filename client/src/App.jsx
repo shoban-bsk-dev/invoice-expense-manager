@@ -41,8 +41,10 @@ export default function App() {
           <BrowserRouter>
             <Suspense fallback={<RouteSkeleton />}>
               <Routes>
+                <Route path="/" element={<PublicRoute><Navigate to="/dashboard" replace /></PublicRoute>} />
                 <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
                 <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+                <Route path="*" element={<Navigate to="/login" replace />} />
                 <Route path="/invoices" element={<ProtectedRoute><InvoiceList /></ProtectedRoute>} />
                 <Route path="/invoices/new" element={<ProtectedRoute><InvoiceForm /></ProtectedRoute>} />
                 <Route path="/invoices/:id" element={<ProtectedRoute><InvoiceDetail /></ProtectedRoute>} />
