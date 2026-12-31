@@ -5,6 +5,7 @@ import { api } from '../api';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import Layout from '../components/layout/Layout';
 
 const PERIODS = [
   { key: 'month', label: 'This Month' },
@@ -217,40 +218,34 @@ export default function Dashboard() {
   const clearFilter = () => setFilterMonth(null);
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar active="dashboard" />
-      <div className="flex-1 flex flex-col">
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-            <p className="text-sm text-gray-500">
-              {isAdmin ? 'Overview of all users' : 'Your personal overview'}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
+    <Layout title="Dashboard">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <p className="text-sm text-gray-500">{isAdmin ? 'Overview of all users' : 'Your personal overview'}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <select
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.key} value={p.key}>{p.label}</option>
+            ))}
+          </select>
+          {isAdmin && (
             <select
-              value={period}
-              onChange={(e) => setPeriod(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={''}
+              onChange={() => {}}
+              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              {PERIODS.map((p) => (
-                <option key={p.key} value={p.key}>{p.label}</option>
-              ))}
+              <option value="">All Users</option>
             </select>
-            {isAdmin && (
-              <select
-                value={''}
-                onChange={() => {}}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">All Users</option>
-              </select>
-            )}
-          </div>
-        </header>
+          )}
+        </div>
+      </div>
 
-        <main className="flex-1 p-6 overflow-y-auto">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <KpiCard
               label="Total Income"
               value={summary?.income ?? 0}
@@ -346,9 +341,7 @@ export default function Dashboard() {
               </div>
             </Card>
           </div>
-        </main>
-      </div>
-    </div>
+      </Layout>
   );
 }
 
@@ -371,48 +364,4 @@ function KpiCard({ label, value, format, trend, accent, icon }) {
   );
 }
 
-function Sidebar({ active }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
 
-  const links = [
-    { key: 'dashboard', label: 'Dashboard', icon: '📊', to: '/dashboard' },
-    { key: 'invoices', label: 'Invoices', icon: '🧾', to: '/invoices' },
-    { key: 'expenses', label: 'Expenses', icon: '💳', to: '/expenses' },
-  ];
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  return (
-    <aside className="w-64 bg-gray-900 text-white flex flex-col">
-      <div className="p-6">
-        <h1 className="text-xl font-bold">Invoice & Expense Manager</h1>
-      </div>
-      <nav className="flex-1 px-4">
-        {links.map((link) => (
-          <Link
-            key={link.key}
-            to={link.to}
-            className={`flex items-center gap-3 px-4 py-3 rounded-lg mb-1 transition-colors ${
-              active === link.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'
-            }`}
-          >
-            <span>{link.icon}</span>
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="p-4">
-        <div className="text-sm text-gray-300 mb-2">
-          {user?.name || 'User'} · {user?.role || 'staff'}
-        </div>
-        <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full">
-          Logout
-        </Button>
-      </div>
-    </aside>
-  );
-}

@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
@@ -7,6 +6,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
+import Layout from '../components/layout/Layout';
 
 const CATEGORY_COLORS = {
   'Office Supplies': 'bg-blue-500',
@@ -59,7 +59,6 @@ function SkeletonRows({ n = 5 }) {
 
 export default function ExpensePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const toast = useToast();
   const isAdmin = user?.role === 'admin';
 
@@ -209,19 +208,12 @@ export default function ExpensePage() {
   };
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar active="expenses" />
-      <div className="flex-1 flex flex-col">
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Expenses</h1>
-            <p className="text-sm text-gray-500">{isAdmin ? 'All users expenses' : 'Your expenses'}</p>
-          </div>
-          <Button variant="primary" onClick={openCreate}>+ New Expense</Button>
-        </header>
-
-        <main className="flex-1 p-6 overflow-y-auto">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
+    <Layout title="Expenses">
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-sm text-gray-500">{isAdmin ? 'All users expenses' : 'Your expenses'}</p>
+        <Button variant="primary" onClick={openCreate}>+ New Expense</Button>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
             <label className="text-sm font-medium text-gray-700">Month</label>
             <select
               value={selectedMonth}
@@ -289,8 +281,6 @@ export default function ExpensePage() {
               </table>
             </div>
           </Card>
-        </main>
-      </div>
 
       <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Expense' : 'New Expense'}>
         <form onSubmit={handleSubmit} noValidate>
@@ -385,32 +375,6 @@ export default function ExpensePage() {
           <Button variant="danger" onClick={handleDelete} loading={deleting}>Delete</Button>
         </div>
       </Modal>
-    </div>
-  );
-}
-
-function Sidebar({ active }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const links = [
-    { key: 'dashboard', label: 'Dashboard', icon: '📊', to: '/dashboard' },
-    { key: 'invoices', label: 'Invoices', icon: '🧾', to: '/invoices' },
-    { key: 'expenses', label: 'Expenses', icon: '💳', to: '/expenses' },
-  ];
-  return (
-    <aside className="w-64 bg-gray-900 text-white flex flex-col">
-      <div className="p-6"><h1 className="text-xl font-bold">Invoice & Expense Manager</h1></div>
-      <nav className="flex-1 px-4">
-        {links.map((l) => (
-          <Link key={l.key} to={l.to} className={`flex items-center gap-3 px-4 py-3 rounded-lg mb-1 transition-colors ${active === l.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
-            <span>{l.icon}</span>{l.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="p-4">
-        <div className="text-sm text-gray-300 mb-2">{user?.name || 'User'} · {user?.role || 'staff'}</div>
-        <Button variant="ghost" size="sm" onClick={() => { logout(); navigate('/login'); }} className="w-full">Logout</Button>
-      </div>
-    </aside>
+  </Layout>
   );
 }

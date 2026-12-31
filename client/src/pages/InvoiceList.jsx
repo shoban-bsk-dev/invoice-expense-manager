@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
@@ -8,6 +8,7 @@ import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
+import Layout from '../components/layout/Layout';
 
 const STATUSES = [
   { value: 'all', label: 'All Statuses' },
@@ -122,23 +123,18 @@ export default function InvoiceList() {
   };
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar active="invoices" />
-      <div className="flex-1 flex flex-col">
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
-            <p className="text-sm text-gray-500">
-              {isAdmin ? 'All users invoices' : 'Your invoices'} · {filtered.length} total
-            </p>
-          </div>
-          <Button variant="primary" onClick={() => navigate('/invoices/new')}>
-            + New Invoice
-          </Button>
-        </header>
-
-        <main className="flex-1 p-6 overflow-y-auto">
-          <Card>
+    <Layout title="Invoices">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm text-gray-500">
+            {isAdmin ? 'All users invoices' : 'Your invoices'} · {filtered.length} total
+          </p>
+        </div>
+        <Button variant="primary" onClick={() => navigate('/invoices/new')}>
+          + New Invoice
+        </Button>
+      </div>
+      <Card>
             <div className="p-4 border-b border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-3">
               <Input
                 label="Search"
@@ -223,45 +219,18 @@ export default function InvoiceList() {
               </div>
             </div>
           </Card>
-        </main>
+    <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Invoice">
+      <p className="text-gray-700 mb-4">
+        Are you sure you want to delete invoice <strong>#{deleteTarget?.id}</strong> ({deleteTarget?.client_name})?
+        This cannot be undone.
+      </p>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+        <Button variant="danger" onClick={handleDelete} loading={deleting}>Delete</Button>
       </div>
-
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Invoice">
-        <p className="text-gray-700 mb-4">
-          Are you sure you want to delete invoice <strong>#{deleteTarget?.id}</strong> ({deleteTarget?.client_name})?
-          This cannot be undone.
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-          <Button variant="danger" onClick={handleDelete} loading={deleting}>Delete</Button>
-        </div>
-      </Modal>
-    </div>
+    </Modal>
+  </Layout>
   );
 }
 
-function Sidebar({ active }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const links = [
-    { key: 'dashboard', label: 'Dashboard', icon: '📊', to: '/dashboard' },
-    { key: 'invoices', label: 'Invoices', icon: '🧾', to: '/invoices' },
-    { key: 'expenses', label: 'Expenses', icon: '💳', to: '/expenses' },
-  ];
-  return (
-    <aside className="w-64 bg-gray-900 text-white flex flex-col">
-      <div className="p-6"><h1 className="text-xl font-bold">Invoice & Expense Manager</h1></div>
-      <nav className="flex-1 px-4">
-        {links.map((l) => (
-          <Link key={l.key} to={l.to} className={`flex items-center gap-3 px-4 py-3 rounded-lg mb-1 transition-colors ${active === l.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
-            <span>{l.icon}</span>{l.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="p-4">
-        <div className="text-sm text-gray-300 mb-2">{user?.name || 'User'} · {user?.role || 'staff'}</div>
-        <Button variant="ghost" size="sm" onClick={() => { logout(); navigate('/login'); }} className="w-full">Logout</Button>
-      </div>
-    </aside>
-  );
-}
+
