@@ -71,10 +71,6 @@ export default function Profile() {
               <dt className="text-gray-500">Role</dt>
               <dd className="font-medium text-gray-900">{user?.role || 'staff'}</dd>
             </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-gray-500">User ID</dt>
-              <dd className="font-medium text-gray-900 tabular-nums">{user?.id ?? '—'}</dd>
-            </div>
           </dl>
           <p className="mt-4 text-xs text-gray-500">
             Contact support if you need to change your email address.

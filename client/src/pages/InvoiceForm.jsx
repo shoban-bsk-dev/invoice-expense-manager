@@ -6,6 +6,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
 import Input from '../components/ui/Input';
+import Layout from '../components/layout/Layout';
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(amount || 0);
@@ -169,14 +170,12 @@ export default function InvoiceForm() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-3xl mx-auto">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 w-48 bg-gray-200 rounded" />
-            <div className="h-40 bg-white rounded-xl border border-gray-200" />
-          </div>
+      <Layout title={isEdit ? 'Edit Invoice' : 'New Invoice'}>
+        <div className="max-w-3xl mx-auto animate-pulse space-y-4">
+          <div className="h-8 w-48 bg-gray-200 rounded" />
+          <div className="h-40 bg-white rounded-xl border border-gray-200" />
         </div>
-      </div>
+      </Layout>
     );
   }
 
@@ -186,18 +185,8 @@ export default function InvoiceForm() {
   const lineTotal = computeLineTotal();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{isEdit ? 'Edit Invoice' : 'New Invoice'}</h1>
-          <p className="text-sm text-gray-500">{isEdit ? `Invoice #${id}` : 'Create a new invoice'}</p>
-        </div>
-        <Link to="/invoices">
-          <Button variant="secondary">← Back to Invoices</Button>
-        </Link>
-      </header>
-
-      <main className="max-w-5xl mx-auto p-6">
+    <Layout title={isEdit ? 'Edit Invoice' : 'New Invoice'}>
+      <div className="max-w-5xl mx-auto">
         <form onSubmit={handleSubmit} noValidate>
           <Card>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -345,7 +334,7 @@ export default function InvoiceForm() {
             </Button>
           </div>
         </form>
-      </main>
-    </div>
+      </div>
+    </Layout>
   );
 }

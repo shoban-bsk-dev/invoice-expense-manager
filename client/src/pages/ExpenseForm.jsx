@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
 import Card from '../components/ui/Card';
@@ -152,11 +152,9 @@ export default function ExpenseForm() {
   if (loading) {
     return (
       <Layout title={isEdit ? 'Edit Expense' : 'New Expense'}>
-        <div className="min-h-screen bg-gray-50 p-8">
-          <div className="max-w-3xl mx-auto animate-pulse space-y-4">
-            <div className="h-8 w-48 bg-gray-200 rounded" />
-            <div className="h-40 bg-white rounded-xl border border-gray-200" />
-          </div>
+        <div className="max-w-3xl mx-auto animate-pulse space-y-4">
+          <div className="h-8 w-48 bg-gray-200 rounded" />
+          <div className="h-64 bg-white rounded-xl border border-gray-200" />
         </div>
       </Layout>
     );
@@ -164,16 +162,6 @@ export default function ExpenseForm() {
 
   return (
     <Layout title={isEdit ? 'Edit Expense' : 'New Expense'}>
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{isEdit ? 'Edit Expense' : 'New Expense'}</h1>
-          <p className="text-sm text-gray-500">{isEdit ? `Expense #${id}` : 'Create a new expense'}</p>
-        </div>
-        <Link to="/expenses">
-          <Button variant="secondary">← Back to Expenses</Button>
-        </Link>
-      </div>
-
       <Card className="max-w-3xl mx-auto">
         <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
