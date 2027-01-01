@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -154,16 +154,15 @@ export default function Layout({ title, children }) {
   const displayName = getDisplayName(user);
   const initials = getInitials(user);
 
-  useEffect(() => {
-    if (!notifOpen) return;
-    let cancelled = false;
+  const loadNotifs = useCallback(() => {
     setNotifLoading(true);
     api.get('/dashboard/recent', { params: { limit: 6 } })
-      .then(({ data }) => { if (!cancelled) setNotifItems(data.recent || []); })
-      .catch(() => { if (!cancelled) setNotifItems([]); })
-      .finally(() => { if (!cancelled) setNotifLoading(false); });
-    return () => { cancelled = true; };
-  }, [notifOpen]);
+      .then(({ data }) => setNotifItems(data.recent || []))
+      .catch(() => setNotifItems([]))
+      .finally(() => setNotifLoading(false));
+  }, []);
+
+  useEffect(() => { loadNotifs(); }, [loadNotifs]);
 
   const toggleCollapse = () => {
     if (window.innerWidth >= 1024) setCollapsed((c) => !c);
@@ -220,7 +219,7 @@ export default function Layout({ title, children }) {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); setNotifOpen((o) => !o); }}
+                onClick={() => { setMenuOpen(false); if (!notifOpen) loadNotifs(); setNotifOpen((o) => !o); }}
                 className="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label="Notifications"
                 aria-haspopup="true"
