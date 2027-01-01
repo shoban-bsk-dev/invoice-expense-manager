@@ -60,11 +60,10 @@ function BarChart({ data, onHover, onSelect, hovered }) {
         {data.map((d, i) => (
           <div
             key={d.key || i}
-            className="flex flex-col items-center gap-1"
+            className="flex flex-col items-center gap-1 cursor-pointer"
             onMouseEnter={() => onHover(i)}
             onMouseLeave={() => onHover(-1)}
             onClick={() => onSelect(d.key)}
-            style={{ cursor: 'pointer' }}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.key); } }}
