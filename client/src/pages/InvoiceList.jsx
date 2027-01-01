@@ -7,7 +7,7 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
-import Input from '../components/ui/Input';
+import FilterBar from '../components/FilterBar';
 import Modal from '../components/ui/Modal';
 import Layout from '../components/layout/Layout';
 
@@ -135,6 +135,21 @@ export default function InvoiceList() {
     }
   };
 
+  const invoiceFilters = [
+    { key: 'search', type: 'search', placeholder: 'Search client or invoice #…' },
+    { key: 'status', type: 'select', label: 'All Statuses', options: STATUSES },
+    { key: 'dateFrom', type: 'date', label: 'Due From' },
+    { key: 'dateTo', type: 'date', label: 'Due To' },
+  ];
+  const filterValues = { search, status: statusFilter, dateFrom, dateTo };
+  const handleFilterChange = (key, val) => {
+    if (key === 'status') setStatusFilter(val);
+    else if (key === 'dateFrom') setDateFrom(val);
+    else if (key === 'dateTo') setDateTo(val);
+    else setSearch(val);
+  };
+  const handleReset = () => { setSearch(''); setStatusFilter('all'); setDateFrom(''); setDateTo(''); };
+
   return (
     <Layout title="Invoices">
       <div className="mb-4 flex items-center justify-between">
@@ -149,51 +164,13 @@ export default function InvoiceList() {
       </div>
       <Card>
             <div className="p-4 border-b border-gray-200">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex-1 min-w-[14rem]">
-                <Input
-                  label="Search"
-                  placeholder="Search client or invoice #…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  clearable
-                  onClear={() => setSearch('')}
-                  noMargin
-                  className="h-[42px]"
-                />
-              </div>
-              <div className="w-40">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <Select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-[42px] w-full rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </Select>
-              </div>
-              <div className="w-40">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Due From</label>
-                <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} noMargin className="h-[42px]" />
-              </div>
-              <div className="w-40">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Due To</label>
-                <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} noMargin className="h-[42px]" />
-              </div>
-              {(search.trim() || statusFilter !== 'all' || dateFrom || dateTo) && (
-                <button
-                  type="button"
-                  onClick={() => { setSearch(''); setStatusFilter('all'); setDateFrom(''); setDateTo(''); }}
-                  className="flex items-center gap-1.5 h-[42px] px-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                  </svg>
-                  Reset
-                </button>
-              )}
+              <FilterBar
+                filters={invoiceFilters}
+                values={filterValues}
+                onChange={handleFilterChange}
+                onReset={handleReset}
+              />
             </div>
-          </div>
 
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
