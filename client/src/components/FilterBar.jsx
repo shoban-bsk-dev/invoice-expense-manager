@@ -43,7 +43,7 @@ export default function FilterBar({ filters = [], values = {}, onChange, onReset
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-end gap-2">
       {filters.map((f) => {
         if (f.type === 'search') {
           return (

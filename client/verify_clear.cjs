@@ -41,6 +41,13 @@ async function login(page, email, pass) {
   await sleep(600);
   const resetVisible = () => page.evaluate(() => [...document.querySelectorAll('button')].some(b => /Reset/.test(b.textContent) && b.offsetParent !== null));
   check('Reset appears when a filter is active', await resetVisible());
+  const resetAlign = await page.evaluate(() => {
+    const reset = [...document.querySelectorAll('button')].find(b => /Reset/.test(b.textContent) && b.offsetParent !== null);
+    const date = document.querySelector('input[type="date"]');
+    if (!reset || !date) return false;
+    return Math.abs(reset.getBoundingClientRect().bottom - date.getBoundingClientRect().bottom) <= 2;
+  });
+  check('Reset button aligns with filter inputs (bottom)', resetAlign);
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Reset/.test(x.textContent) && x.offsetParent !== null); if (b) b.click(); });
   await sleep(900);
   const resetWorks = await page.evaluate(() => {
