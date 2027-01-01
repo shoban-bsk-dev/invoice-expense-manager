@@ -85,7 +85,7 @@ async function login(page, email, pass) {
     const t = document.querySelector('button[aria-label="Collapse navigation"], button[aria-label="Expand navigation"]');
     const aside = document.querySelector('aside');
     const body = document.querySelector('.pt-16');
-    const offCanvas = aside ? getComputedStyle(aside).transform === 'matrix(-1, 0, 0, -1, 0, 0)' : null;
+    const offCanvas = aside ? aside.classList.contains('-translate-x-full') : null;
     return {
       label: t ? t.getAttribute('aria-label') : null,
       toggleInAside: !!(t && aside && aside.contains(t)),
