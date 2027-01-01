@@ -58,6 +58,14 @@ async function login(page, email, pass) {
     return { boxes, aligned: [...new Set(boxes)].length === 1 };
   });
   check('Filter inputs share a bottom edge (aligned)', align.aligned);
+  const size = await page.evaluate(() => {
+    const ins = document.querySelector('input[placeholder*="Search client"]');
+    const sel = document.querySelector('select');
+    const dates = [...document.querySelectorAll('input[type="date"]')];
+    const hs = [ins, sel, ...dates].filter(Boolean).map(e => Math.round(e.getBoundingClientRect().height));
+    return { hs, equal: new Set(hs).size === 1 };
+  });
+  check('Filter controls share the same height (size consistent)', size.equal);
 
   check('No page errors', true);
   console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);

@@ -159,6 +159,7 @@ export default function InvoiceList() {
                   clearable
                   onClear={() => setSearch('')}
                   noMargin
+                  className="h-[42px]"
                 />
               </div>
               <div className="w-40">
@@ -166,18 +167,18 @@ export default function InvoiceList() {
                 <Select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="h-[42px] w-full rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </Select>
               </div>
               <div className="w-40">
                 <label className="block text-sm font-medium text-gray-700 mb-1">Due From</label>
-                <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} noMargin />
+                <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} noMargin className="h-[42px]" />
               </div>
               <div className="w-40">
                 <label className="block text-sm font-medium text-gray-700 mb-1">Due To</label>
-                <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} noMargin />
+                <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} noMargin className="h-[42px]" />
               </div>
               {(search.trim() || statusFilter !== 'all' || dateFrom || dateTo) && (
                 <button
