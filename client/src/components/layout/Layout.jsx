@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -23,10 +23,11 @@ function HeaderLogo() {
   );
 }
 
-function NotificationsMenu({ items, loading, onClose }) {
+function NotificationsMenu({ items, loading, onClose, onMarkRead }) {
   const navigate = useNavigate();
 
   const go = (item) => {
+    onMarkRead?.();
     onClose();
     if (item.type === 'invoice') navigate(`/invoices/${item.id}`);
     else navigate('/expenses');
@@ -40,10 +41,10 @@ function NotificationsMenu({ items, loading, onClose }) {
           <p className="text-sm font-semibold text-gray-900">Notifications</p>
           <span className="text-xs text-gray-500">Recent activity</span>
         </div>
-        <div className="max-h-80 overflow-y-auto">
+        <div className="max-h-64 overflow-y-auto">
           {loading ? (
-            <div className="p-3 space-y-2">
-              {[0, 1, 2].map((i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}
+            <div className="p-2 space-y-1">
+              {[0, 1, 2].map((i) => <div key={i} className="h-9 bg-gray-100 rounded animate-pulse" />)}
             </div>
           ) : items.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-gray-500">No notifications yet</p>
@@ -53,9 +54,9 @@ function NotificationsMenu({ items, loading, onClose }) {
                 <li key={`${it.type}-${it.id}`}>
                   <button
                     onClick={() => go(it)}
-                    className="w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-start gap-3 focus-visible:outline-none focus-visible:bg-gray-50"
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-start gap-3 focus-visible:outline-none focus-visible:bg-gray-50"
                   >
-                    <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${it.type === 'invoice' ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-600'}`} aria-hidden="true">
+                    <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${it.type === 'invoice' ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-600'}`} aria-hidden="true">
                       {it.type === 'invoice' ? '🧾' : '💳'}
                     </span>
                     <span className="min-w-0">
@@ -81,7 +82,23 @@ function NotificationsMenu({ items, loading, onClose }) {
   );
 }
 
-function SidebarContent({ collapsed, onNavigate }) {
+function ChevronLeftIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+function SidebarContent({ collapsed, onNavigate, onToggleCollapse }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
@@ -89,7 +106,17 @@ function SidebarContent({ collapsed, onNavigate }) {
   const navItems = isAdmin ? [...NAV, { to: '/users', label: 'Users', icon: '👥' }] : NAV;
   return (
     <div className="flex flex-col h-full">
-      <nav className="flex-1 px-2 py-3 space-y-1" aria-label="Primary">
+      <div className={`flex items-center px-2 pt-2 ${collapsed ? 'justify-center' : 'justify-end'}`}>
+        <button
+          onClick={onToggleCollapse}
+          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        >
+          {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+        </button>
+      </div>
+      <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-1" aria-label="Primary">
         {navItems.map((l) => (
           <NavLink
             key={l.to}
@@ -149,6 +176,9 @@ export default function Layout({ title, children }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifItems, setNotifItems] = useState([]);
   const [notifLoading, setNotifLoading] = useState(false);
+  const [lastSeen, setLastSeen] = useState(() => {
+    try { return localStorage.getItem('invoice_expense_nseen') || ''; } catch { return ''; }
+  });
   const params = useParams();
   const breadcrumbItems = buildBreadcrumbs(location.pathname, params);
   const displayName = getDisplayName(user);
@@ -156,20 +186,52 @@ export default function Layout({ title, children }) {
 
   const loadNotifs = useCallback(() => {
     setNotifLoading(true);
-    api.get('/dashboard/recent', { params: { limit: 6 } })
-      .then(({ data }) => setNotifItems(data.recent || []))
-      .catch(() => setNotifItems([]))
+    return api.get('/dashboard/recent', { params: { limit: 6 } })
+      .then(({ data }) => { const items = data.recent || []; setNotifItems(items); return items; })
+      .catch(() => { setNotifItems([]); return []; })
       .finally(() => setNotifLoading(false));
   }, []);
 
   useEffect(() => { loadNotifs(); }, [loadNotifs]);
 
-  const toggleCollapse = () => {
-    if (window.innerWidth >= 1024) setCollapsed((c) => !c);
-    else setDrawerOpen(true);
+  const saveLastSeen = (ts) => {
+    try { localStorage.setItem('invoice_expense_nseen', ts); } catch {}
+    setLastSeen(ts);
+  };
+
+  const markRead = (items) => {
+    if (!items || !items.length) { saveLastSeen(new Date().toISOString()); return; }
+    const max = Math.max(...items.map((it) => new Date(it.date).getTime()));
+    saveLastSeen(new Date(max).toISOString());
+  };
+
+  const unreadCount = useMemo(() => {
+    if (!notifItems.length) return 0;
+    if (!lastSeen) return notifItems.length;
+    const lt = new Date(lastSeen).getTime();
+    return notifItems.filter((it) => new Date(it.date).getTime() > lt).length;
+  }, [notifItems, lastSeen]);
+
+  const toggleNotifs = async () => {
+    if (notifOpen) { setNotifOpen(false); return; }
+    setNotifOpen(true);
+    const items = await loadNotifs();
+    markRead(items);
+  };
+
+  const onToggleCollapse = () => {
+    if (window.innerWidth < 1024) setDrawerOpen(false);
+    else setCollapsed((c) => !c);
   };
 
   const closeDrawer = () => setDrawerOpen(false);
+
+  const [headerQuery, setHeaderQuery] = useState('');
+  const onSearch = (e) => {
+    e.preventDefault();
+    const q = headerQuery.trim();
+    navigate(q ? `/invoices?q=${encodeURIComponent(q)}` : '/invoices');
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -182,7 +244,7 @@ export default function Layout({ title, children }) {
           drawerOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed && !drawerOpen ? 'lg:w-16' : 'lg:w-64'} w-64`}
       >
-        <SidebarContent collapsed={collapsed && !drawerOpen} onNavigate={closeDrawer} />
+        <SidebarContent collapsed={collapsed && !drawerOpen} onNavigate={closeDrawer} onToggleCollapse={onToggleCollapse} />
       </aside>
 
       <div className={`transition-all duration-200 ${collapsed && !drawerOpen ? 'lg:pl-16' : 'lg:pl-64'}`}>
@@ -190,9 +252,9 @@ export default function Layout({ title, children }) {
           <div className="flex items-center gap-3 min-w-0">
             <HeaderLogo />
             <button
-              onClick={toggleCollapse}
-              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 shrink-0"
-              aria-label="Toggle navigation"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 shrink-0"
+              aria-label="Open menu"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -202,7 +264,7 @@ export default function Layout({ title, children }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden md:block relative">
+            <form onSubmit={onSearch} className="hidden md:block relative">
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -210,31 +272,35 @@ export default function Layout({ title, children }) {
               </span>
               <input
                 type="search"
-                placeholder="Search..."
+                value={headerQuery}
+                onChange={(e) => setHeaderQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') { setHeaderQuery(''); e.target.value = ''; } }}
+                placeholder="Search invoices..."
                 className="w-48 lg:w-64 pl-8 pr-3 py-1.5 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                aria-label="Search"
+                aria-label="Search invoices"
               />
-            </div>
+            </form>
 
             <div className="relative">
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); if (!notifOpen) loadNotifs(); setNotifOpen((o) => !o); }}
-                className="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                onClick={toggleNotifs}
+                className="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label="Notifications"
                 aria-haspopup="true"
                 aria-expanded={notifOpen}
+                title="Notifications"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-                {notifItems.length > 0 && (
+                {unreadCount > 0 && (
                   <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center" aria-hidden="true">
-                    {notifItems.length > 9 ? '9+' : notifItems.length}
+                    {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </button>
-              {notifOpen && <NotificationsMenu items={notifItems} loading={notifLoading} onClose={() => setNotifOpen(false)} />}
+              {notifOpen && <NotificationsMenu items={notifItems} loading={notifLoading} onClose={() => setNotifOpen(false)} onMarkRead={() => markRead(notifItems)} />}
             </div>
 
             <div className="relative">

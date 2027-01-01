@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
@@ -47,10 +47,12 @@ export default function InvoiceList() {
   const navigate = useNavigate();
   const toast = useToast();
   const isAdmin = user?.role === 'admin';
+  const [searchParams] = useSearchParams();
+  const qParam = searchParams.get('q') || '';
 
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(qParam);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -94,6 +96,10 @@ export default function InvoiceList() {
   const pageRows = filtered.slice(start, start + PAGE_SIZE);
 
   useEffect(() => { setPage(1); }, [search, statusFilter, dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (qParam) { setSearch(qParam); setPage(1); }
+  }, [qParam]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
