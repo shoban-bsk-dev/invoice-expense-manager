@@ -18,10 +18,10 @@ const Modal = ({ isOpen, onClose, title, children, className = '' }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm anim-fade" onClick={onClose} />
       <div
         ref={modalRef}
-        className={`w-full max-w-2xl bg-white rounded-xl shadow-xl border border-gray-200 mx-4 my-8 flex flex-col ${className}`}
+        className={`w-full max-w-2xl bg-white rounded-xl shadow-xl border border-gray-200 mx-4 my-8 flex flex-col anim-pop ${className}`}
         tabIndex="-1"
       >
         {title && (

@@ -22,3 +22,23 @@ body {
 .invoice-id {
   font-feature-settings: 'zero';
 }
+
+/* Micro-interactions */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+.anim-fade-up { animation: fadeUp .35s ease-out both; }
+.anim-fade { animation: fadeIn .18s ease-out both; }
+.anim-pop { animation: pop .22s ease-out both; }
+.anim-toast { animation: toastIn .25s ease-out both; }
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+  }
+}
