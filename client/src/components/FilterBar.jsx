@@ -47,49 +47,54 @@ export default function FilterBar({ filters = [], values = {}, onChange, onReset
       {filters.map((f) => {
         if (f.type === 'search') {
           return (
-            <div key={f.key} className="relative flex-1 min-w-[14rem]">
-              <SearchIcon />
-              <input
-                type="text"
-                placeholder={f.placeholder || 'Search...'}
-                value={values[f.key] || ''}
-                onChange={(e) => onChange(f.key, e.target.value)}
-                className={`${controlBase} w-full pl-9 pr-8 ${values[f.key] ? controlActive : ''}`}
-                aria-label={f.label || f.placeholder}
-              />
-              {values[f.key] && (
-                <button
-                  type="button"
-                  onClick={() => onChange(f.key, '')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-slate-100 transition-colors"
-                  aria-label="Clear search"
-                >
-                  <ClearIcon />
-                </button>
-              )}
+            <div key={f.key} className="flex flex-col flex-1 min-w-[14rem]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">{f.label || 'Search'}</label>
+              <div className="relative">
+                <SearchIcon />
+                <input
+                  type="text"
+                  placeholder={f.placeholder || 'Search...'}
+                  value={values[f.key] || ''}
+                  onChange={(e) => onChange(f.key, e.target.value)}
+                  className={`${controlBase} w-full pl-9 pr-8 ${values[f.key] ? controlActive : ''}`}
+                  aria-label={f.label || 'Search'}
+                />
+                {values[f.key] && (
+                  <button
+                    type="button"
+                    onClick={() => onChange(f.key, '')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-slate-100 transition-colors"
+                    aria-label="Clear search"
+                  >
+                    <ClearIcon />
+                  </button>
+                )}
+              </div>
             </div>
           );
         }
 
         if (f.type === 'select') {
           return (
-            <select
-              key={f.key}
-              value={values[f.key] || 'all'}
-              onChange={(e) => onChange(f.key, e.target.value)}
-              className={`${controlBase} w-40 px-3 appearance-none pr-8 cursor-pointer ${values[f.key] && values[f.key] !== 'all' ? controlActive : 'text-gray-700'}`}
-              aria-label={f.label}
-            >
-              <option value="all">{f.label}</option>
-              {f.options.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
+            <div key={f.key} className="flex flex-col w-40">
+              <label className="block text-sm font-medium text-gray-700 mb-1">{f.label}</label>
+              <select
+                value={values[f.key] || 'all'}
+                onChange={(e) => onChange(f.key, e.target.value)}
+                className={`${controlBase} w-full px-3 appearance-none pr-8 cursor-pointer ${values[f.key] && values[f.key] !== 'all' ? controlActive : 'text-gray-700'}`}
+                aria-label={f.label}
+              >
+                <option value="all">{f.allLabel || f.label}</option>
+                {f.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
           );
         }
 
         return (
-          <div key={f.key} className="w-40">
+          <div key={f.key} className="flex flex-col w-40">
             {f.label && <label className="block text-sm font-medium text-gray-700 mb-1">{f.label}</label>}
             <input
               type="date"

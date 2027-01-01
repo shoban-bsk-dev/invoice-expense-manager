@@ -137,7 +137,7 @@ export default function InvoiceList() {
 
   const invoiceFilters = [
     { key: 'search', type: 'search', placeholder: 'Search client or invoice #…' },
-    { key: 'status', type: 'select', label: 'All Statuses', options: STATUSES },
+    { key: 'status', type: 'select', label: 'Status', allLabel: 'All Statuses', options: STATUSES.filter((s) => s.value !== 'all') },
     { key: 'dateFrom', type: 'date', label: 'Due From' },
     { key: 'dateTo', type: 'date', label: 'Due To' },
   ];
