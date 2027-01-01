@@ -80,41 +80,78 @@ async function login(page, email, pass) {
     check('Non-matching search shows no results (filtering works)', zeroRows || emptyMsg);
   }
 
-  // ---- 3. Sidebar >/< toggle (desktop) collapses/expands, within body ----
-  await page.goto(WEB + 'dashboard', { waitUntil: 'networkidle2' }); await sleep(2200);
-  const expanded = await page.evaluate(() => { const a = document.querySelector('aside'); return a ? { w: getComputedStyle(a).width, label: document.querySelector('aside button[aria-label="Collapse navigation"]') ? 'collapse' : (document.querySelector('aside button[aria-label="Expand navigation"]') ? 'expand' : 'none') } : null; });
-  check('Sidebar starts expanded (Collapse toggle present)', !!expanded && expanded.label === 'collapse');
-  await page.click('aside button[aria-label="Collapse navigation"]');
-  await sleep(900);
-  const collapsed = await page.evaluate(() => { const a = document.querySelector('aside'); return a ? { w: getComputedStyle(a).width, label: document.querySelector('aside button[aria-label="Expand navigation"]') ? 'expand' : (document.querySelector('aside button[aria-label="Collapse navigation"]') ? 'collapse' : 'none') } : null; });
-  check('Sidebar collapses (Expand toggle present, width ~64px)', !!collapsed && collapsed.label === 'expand' && parseFloat(collapsed.w) <= 80);
-  const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
-  check('Sidebar collapsed keeps within body (no horizontal overflow)', noOverflow);
-  const toggleInsideAside = await page.evaluate(() => { const a = document.querySelector('aside'); const t = a && a.querySelector('button[aria-label]'); return !!(a && t && a.contains(t)); });
-  check('Sidebar toggle is inside the sidebar body', toggleInsideAside);
-  await page.click('aside button[aria-label="Expand navigation"]');
-  await sleep(900);
-  const reExpanded = await page.evaluate(() => { const a = document.querySelector('aside'); return a ? { w: getComputedStyle(a).width, label: document.querySelector('aside button[aria-label="Collapse navigation"]') ? 'collapse' : 'none' } : null; });
-  check('Sidebar re-expands (Collapse toggle present, width ~256px)', !!reExpanded && reExpanded.label === 'collapse' && parseFloat(reExpanded.w) >= 240);
-
-  // ---- 4. Mobile: hamburger opens drawer, >/< closes it (duo) ----
-  await page.setViewport({ width: 375, height: 800 }); await sleep(1200);
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-  await page.click('button[aria-label="Open menu"]');
-  await sleep(900);
-  const drawerOpen = await page.evaluate(() => { const a = document.querySelector('aside'); return a ? getComputedStyle(a).transform !== 'matrix(-1, 0, 0, -1, 0, 0)' && !a.classList.contains('-translate-x-full') : false; });
-  check('Mobile: header hamburger opens drawer', drawerOpen);
-  // click the sidebar toggle inside the drawer to close it
-  const closedByToggle = await page.evaluate(async () => {
-    const t = document.querySelector('aside button[aria-label="Collapse navigation"], aside button[aria-label="Expand navigation"]');
-    if (!t) return false;
-    t.click();
-    return true;
+  // ---- 3. Floating sidebar toggle (desktop) ----
+  const readSidebar = () => page.evaluate(() => {
+    const t = document.querySelector('button[aria-label="Collapse navigation"], button[aria-label="Expand navigation"]');
+    const aside = document.querySelector('aside');
+    const body = document.querySelector('.pt-16');
+    const offCanvas = aside ? getComputedStyle(aside).transform === 'matrix(-1, 0, 0, -1, 0, 0)' : null;
+    return {
+      label: t ? t.getAttribute('aria-label') : null,
+      toggleInAside: !!(t && aside && aside.contains(t)),
+      left: t ? parseFloat(getComputedStyle(t).left) : null,
+      rotated: t ? t.querySelector('svg').classList.contains('rotate-180') : null,
+      offCanvas,
+      bodyMl: body ? parseFloat(getComputedStyle(body).marginLeft) : null,
+    };
   });
-  check('Mobile: sidebar >/< closes drawer', closedByToggle);
-  await sleep(900);
-  const drawerClosed = await page.evaluate(() => { const a = document.querySelector('aside'); return a ? getComputedStyle(a).transform === 'matrix(-1, 0, 0, -1, 0, 0)' || a.classList.contains('-translate-x-full') : true; });
-  check('Mobile: drawer actually closed after >/<', drawerClosed);
+  await page.goto(WEB + 'dashboard', { waitUntil: 'networkidle2' }); await sleep(2400);
+  const openS = await readSidebar();
+  check('Floating toggle present, open (Collapse label)', openS.label === 'Collapse navigation');
+  check('Toggle is floating (outside sidebar), not inside it', openS.toggleInAside === false);
+  check('Toggle hangs at sidebar edge when open (left ~256px)', Math.abs(openS.left - 256) < 3);
+  check('Toggle shows < when open (not rotated)', openS.rotated === false);
+  check('Sidebar open (not off-canvas) and body shifted (ml ~256px)', openS.offCanvas === false && Math.abs(openS.bodyMl - 256) < 3);
+  await page.click('button[aria-label="Collapse navigation"]');
+  await sleep(1000);
+  const closedS = await readSidebar();
+  check('Click toggles closed: Expand label, > (rotated), left ~0', closedS.label === 'Expand navigation' && closedS.rotated === true && Math.abs(closedS.left) < 3);
+  check('Sidebar closed (off-canvas) and body not shifted (ml 0)', closedS.offCanvas === true && Math.abs(closedS.bodyMl) < 3);
+  check('Toggle still visible when closed (at left-0)', Math.abs(closedS.left) < 3);
+  await page.click('button[aria-label="Expand navigation"]');
+  await sleep(1000);
+  const reOpen = await readSidebar();
+  check('Click re-opens: Collapse label, sidebar visible, body shifted', reOpen.label === 'Collapse navigation' && reOpen.offCanvas === false && Math.abs(reOpen.bodyMl - 256) < 3);
+  const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+  check('No horizontal overflow (open/closed)', noOverflow);
+  const noDim = await page.evaluate(() => {
+    const bad = [...document.querySelectorAll('body *')].some((e) => {
+      const cs = getComputedStyle(e);
+      if (cs.position !== 'fixed') return false;
+      const dark = cs.backgroundColor === 'rgb(0 0 0 / 0.5)' || cs.backgroundColor === 'rgba(0, 0, 0, 0.5)';
+      const blur = cs.backdropFilter && cs.backdropFilter !== 'none';
+      return dark || blur;
+    });
+    return !bad;
+  });
+  check('No dim/blur overlay on body (no fixed dark/blur layer)', noDim);
+
+  // ---- 4. Mobile (<lg): floating toggle opens/closes overlay, no dim ----
+  await page.setViewport({ width: 375, height: 800 });
+  await page.goto(WEB + 'dashboard', { waitUntil: 'networkidle2' }); await sleep(2400);
+  let mob = await readSidebar();
+  check('Mobile starts closed (Expand label, off-canvas)', mob.label === 'Expand navigation' && mob.offCanvas === true);
+  await page.click('button[aria-label="Expand navigation"]');
+  await sleep(1000);
+  mob = await readSidebar();
+  check('Mobile: toggle opens sidebar (Collapse label, visible)', mob.label === 'Collapse navigation' && mob.offCanvas === false);
+  const noDimMobile = await page.evaluate(() => {
+    const bad = [...document.querySelectorAll('body *')].some((e) => {
+      const cs = getComputedStyle(e);
+      if (cs.position !== 'fixed') return false;
+      const dark = cs.backgroundColor === 'rgb(0 0 0 / 0.5)' || cs.backgroundColor === 'rgba(0, 0, 0, 0.5)';
+      const blur = cs.backdropFilter && cs.backdropFilter !== 'none';
+      return dark || blur;
+    });
+    return !bad;
+  });
+  check('Mobile: no dim/blur overlay when sidebar open', noDimMobile);
+  const noOverflowMob = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+  check('Mobile: no horizontal overflow', noOverflowMob);
+  await page.click('button[aria-label="Collapse navigation"]');
+  await sleep(1000);
+  mob = await readSidebar();
+  check('Mobile: toggle closes sidebar (Expand label, off-canvas)', mob.label === 'Expand navigation' && mob.offCanvas === true);
 
   check('No page errors', errs.length === 0);
   if (errs.length) console.log('ERRORS:', errs.join(' | '));
