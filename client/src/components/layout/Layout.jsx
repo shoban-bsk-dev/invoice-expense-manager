@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
+import Breadcrumb, { buildBreadcrumbs } from '../ui/Breadcrumb';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: '📊' },
@@ -83,11 +84,21 @@ function SidebarContent({ collapsed, onNavigate }) {
 
 export default function Layout({ title, children }) {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem('invoice_expense_prefs') || '{}');
+      return window.innerWidth >= 1024 && !!p.sidebarCollapsed;
+    } catch {
+      return false;
+    }
+  });
   const [menuOpen, setMenuOpen] = useState(false);
+  const params = useParams();
+  const breadcrumbItems = buildBreadcrumbs(location.pathname, params);
 
   const toggleCollapse = () => {
     if (window.innerWidth >= 1024) setCollapsed((c) => !c);
@@ -95,8 +106,6 @@ export default function Layout({ title, children }) {
   };
 
   const closeDrawer = () => setDrawerOpen(false);
-
-  const breadcrumbs = location.pathname.split('/').filter(Boolean);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -124,14 +133,6 @@ export default function Layout({ title, children }) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <nav className="text-sm text-gray-500 hidden md:flex items-center gap-1 min-w-0" aria-label="Breadcrumb">
-              {breadcrumbs.map((b, i) => (
-                <span key={b} className="flex items-center gap-1">
-                  {i > 0 && <span className="text-gray-400">/</span>}
-                  <span className={i === breadcrumbs.length - 1 ? 'text-gray-900 font-medium capitalize truncate' : 'capitalize'}>{b}</span>
-                </span>
-              ))}
-            </nav>
             <h1 className="text-xl font-bold text-gray-900 truncate">{title}</h1>
           </div>
 
@@ -191,7 +192,11 @@ export default function Layout({ title, children }) {
                       <p className="text-sm font-medium text-gray-900">{user?.name || 'User'}</p>
                       <p className="text-xs text-gray-500">{user?.role || 'staff'}</p>
                     </div>
-                    <NavLink to="/dashboard" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</NavLink>
+                    <NavLink to="/profile" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</NavLink>
+                    <NavLink to="/settings" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</NavLink>
+                    {isAdmin && (
+                      <NavLink to="/users" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Users</NavLink>
+                    )}
                     <button
                       onClick={() => { setMenuOpen(false); logout(); navigate('/login'); }}
                       className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
@@ -204,7 +209,12 @@ export default function Layout({ title, children }) {
             </div>
           </div>
         </header>
-        <main className="p-6">{children}</main>
+
+        <div className="px-4 sm:px-6 pt-4 pb-1">
+          <Breadcrumb items={breadcrumbItems} />
+        </div>
+
+        <main className="p-4 sm:p-6 mt-2">{children}</main>
       </div>
     </div>
   );
