@@ -27,8 +27,9 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response && err.response.status === 401) {
-      const isLogin = String(err.config?.url || '').includes('/auth/login');
-      if (!isLogin && getTokenFromStorage()) {
+      const url = String(err.config?.url || '');
+      const isAuthFlow = url.includes('/auth/login') || url.includes('/auth/password');
+      if (!isAuthFlow && getTokenFromStorage()) {
         removeTokenFromStorage();
         removeUserFromStorage();
         if (window.location.pathname !== '/login') window.location.href = '/login';
