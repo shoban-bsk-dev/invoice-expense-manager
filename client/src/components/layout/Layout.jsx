@@ -82,7 +82,7 @@ function NotificationsMenu({ items, loading, onClose, onMarkRead }) {
   );
 }
 
-function SidebarContent({ onNavigate }) {
+function SidebarContent({ onNavigate, collapsed }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
@@ -109,26 +109,32 @@ function SidebarContent({ onNavigate }) {
             to={l.to}
             end={l.to === '/dashboard'}
             onClick={onNavigate}
+            title={collapsed ? l.label : undefined}
             className={({ isActive }) =>
-              `group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+              `group flex items-center gap-3 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                collapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
+              } ${
                 isActive ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white'
               }`
             }
           >
             <span className="text-lg leading-none" aria-hidden="true">{l.icon}</span>
-            <span className="text-sm font-medium">{l.label}</span>
+            {!collapsed && <span className="text-sm font-medium">{l.label}</span>}
           </NavLink>
         ))}
       </nav>
-      <div className="p-3 border-t border-gray-800">
-        <div className="text-xs text-gray-400 mb-2 truncate px-1">
-          {displayName} · {user?.role || 'staff'}
-        </div>
+      <div className={`p-2 border-t border-gray-800 ${collapsed ? 'flex justify-center' : ''}`}>
+        {!collapsed && (
+          <div className="text-xs text-gray-400 mb-2 truncate px-1">
+            {displayName} · {user?.role || 'staff'}
+          </div>
+        )}
         <button
           onClick={() => { onNavigate?.(); logout(); navigate('/login'); }}
-          className="w-full text-left text-xs text-gray-300 hover:text-white px-2 py-1.5 rounded hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          title="Logout"
+          className={`text-xs text-gray-300 hover:text-white rounded hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${collapsed ? 'p-2' : 'w-full text-left px-2 py-1.5'}`}
         >
-          Logout
+          {collapsed ? '⎋' : 'Logout'}
         </button>
       </div>
     </div>
@@ -309,14 +315,14 @@ export default function Layout({ title, children }) {
         </div>
       </header>
 
-      {/* Sidebar: fixed BELOW the header, slides open/closed */}
+      {/* Sidebar: fixed BELOW the header; desktop always visible (icons-only when collapsed); mobile overlay drawer */}
       <aside
-        className={`fixed top-16 bottom-0 left-0 z-30 w-64 bg-gray-900 text-white transition-transform duration-300 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed top-16 bottom-0 left-0 z-30 bg-gray-900 text-white transition-all duration-300 ${
+          sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0 lg:w-16'
         }`}
       >
-        <div className="h-full w-64 overflow-y-auto">
-          <SidebarContent onNavigate={closeOnNav} />
+        <div className={`h-full overflow-y-auto ${sidebarOpen ? 'w-64' : 'w-16'}`}>
+          <SidebarContent onNavigate={closeOnNav} collapsed={!sidebarOpen} />
         </div>
       </aside>
 
@@ -326,7 +332,7 @@ export default function Layout({ title, children }) {
         aria-label={sidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
         title={sidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
         className={`fixed top-1/2 -translate-y-1/2 z-50 w-6 h-10 bg-white border border-l-0 rounded-r-lg flex items-center justify-center shadow-sm hover:bg-gray-50 transition-all duration-300 after:content-[''] after:absolute after:-inset-1.5 after:rounded-md ${
-          sidebarOpen ? 'left-64' : 'left-0'
+          sidebarOpen ? 'left-64' : 'left-0 lg:left-16'
         }`}
       >
         <svg className={`w-4 h-4 text-gray-600 transition-transform duration-300 ${sidebarOpen ? '' : 'rotate-180'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -334,8 +340,8 @@ export default function Layout({ title, children }) {
         </svg>
       </button>
 
-      {/* Body: below header, shifts right on desktop when open; no blur/overlay */}
-      <div className={`pt-16 transition-all duration-300 ${sidebarOpen ? 'lg:ml-64' : 'lg:ml-0'}`}>
+      {/* Body: below header, shifts right on desktop; no blur/overlay */}
+      <div className={`pt-16 transition-all duration-300 ${sidebarOpen ? 'lg:ml-64' : 'lg:ml-16'}`}>
         <div className="px-4 sm:px-6 pt-4 pb-1">
           <Breadcrumb items={breadcrumbItems} />
         </div>

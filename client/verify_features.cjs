@@ -81,20 +81,22 @@ async function login(page, email, pass) {
   }
 
   // ---- 3. Floating sidebar toggle (desktop) ----
-  const readSidebar = () => page.evaluate(() => {
-    const t = document.querySelector('button[aria-label="Collapse navigation"], button[aria-label="Expand navigation"]');
-    const aside = document.querySelector('aside');
-    const body = document.querySelector('.pt-16');
-    const offCanvas = aside ? aside.classList.contains('-translate-x-full') : null;
-    return {
-      label: t ? t.getAttribute('aria-label') : null,
-      toggleInAside: !!(t && aside && aside.contains(t)),
-      left: t ? parseFloat(getComputedStyle(t).left) : null,
-      rotated: t ? t.querySelector('svg').classList.contains('rotate-180') : null,
-      offCanvas,
-      bodyMl: body ? parseFloat(getComputedStyle(body).marginLeft) : null,
-    };
-  });
+   const readSidebar = () => page.evaluate(() => {
+     const t = document.querySelector('button[aria-label="Collapse navigation"], button[aria-label="Expand navigation"]');
+     const aside = document.querySelector('aside');
+     const body = document.querySelector('.pt-16');
+     const rect = aside ? aside.getBoundingClientRect() : null;
+     const offCanvas = rect ? rect.left < -10 : null;
+     return {
+       label: t ? t.getAttribute('aria-label') : null,
+       toggleInAside: !!(t && aside && aside.contains(t)),
+       left: t ? parseFloat(getComputedStyle(t).left) : null,
+       rotated: t ? t.querySelector('svg').classList.contains('rotate-180') : null,
+       offCanvas,
+       bodyMl: body ? parseFloat(getComputedStyle(body).marginLeft) : null,
+       width: rect ? rect.width : null,
+     };
+   });
   await page.goto(WEB + 'dashboard', { waitUntil: 'networkidle2' }); await sleep(2400);
   const openS = await readSidebar();
   check('Floating toggle present, open (Collapse label)', openS.label === 'Collapse navigation');
@@ -105,9 +107,9 @@ async function login(page, email, pass) {
   await page.click('button[aria-label="Collapse navigation"]');
   await sleep(1000);
   const closedS = await readSidebar();
-  check('Click toggles closed: Expand label, > (rotated), left ~0', closedS.label === 'Expand navigation' && closedS.rotated === true && Math.abs(closedS.left) < 3);
-  check('Sidebar closed (off-canvas) and body not shifted (ml 0)', closedS.offCanvas === true && Math.abs(closedS.bodyMl) < 3);
-  check('Toggle still visible when closed (at left-0)', Math.abs(closedS.left) < 3);
+  check('Click toggles closed: Expand label, > (rotated), left ~64', closedS.label === 'Expand navigation' && closedS.rotated === true && Math.abs(closedS.left - 64) < 3);
+  check('Sidebar closed (icons-only rail) and body shifted (ml ~64)', closedS.offCanvas === false && Math.abs(closedS.bodyMl - 64) < 3);
+  check('Toggle still visible when closed (at left-64)', Math.abs(closedS.left - 64) < 3);
   await page.click('button[aria-label="Expand navigation"]');
   await sleep(1000);
   const reOpen = await readSidebar();
