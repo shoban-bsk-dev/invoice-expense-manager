@@ -105,8 +105,9 @@ router.get('/chart', async (req, res) => {
     const data = [];
     const count = all ? 12 : 3;
     for (let i = 0; i < count; i++) {
-      const m = startMonth + i;
-      const y = startYear;
+      const totalMonths = startYear * 12 + (startMonth - 1) + i;
+      const y = Math.floor(totalMonths / 12);
+      const m = (totalMonths % 12) + 1;
       const label = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short' });
 
       const s = `${y}-${String(m).padStart(2, '0')}-01`;
