@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import Modal from '../components/ui/Modal';
 import Layout from '../components/layout/Layout';
 
