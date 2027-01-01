@@ -90,6 +90,18 @@ function SidebarContent({ onNavigate }) {
   const navItems = isAdmin ? [...NAV, { to: '/users', label: 'Users', icon: '👥' }] : NAV;
   return (
     <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between px-3 py-2 lg:hidden border-b border-gray-800">
+        <span className="text-xs font-semibold text-gray-400">Menu</span>
+        <button
+          onClick={onNavigate}
+          aria-label="Close navigation"
+          className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
       <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3 space-y-1" aria-label="Primary">
         {navItems.map((l) => (
           <NavLink
@@ -313,7 +325,7 @@ export default function Layout({ title, children }) {
         onClick={toggleSidebar}
         aria-label={sidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
         title={sidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
-        className={`fixed top-1/2 -translate-y-1/2 z-50 w-6 h-10 bg-white border border-l-0 rounded-r-lg flex items-center justify-center shadow-sm hover:bg-gray-50 transition-all duration-300 ${
+        className={`fixed top-1/2 -translate-y-1/2 z-50 w-6 h-10 bg-white border border-l-0 rounded-r-lg flex items-center justify-center shadow-sm hover:bg-gray-50 transition-all duration-300 after:content-[''] after:absolute after:-inset-1.5 after:rounded-md ${
           sidebarOpen ? 'left-64' : 'left-0'
         }`}
       >

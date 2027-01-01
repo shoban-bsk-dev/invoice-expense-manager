@@ -125,6 +125,8 @@ async function login(page, email, pass) {
     return !bad;
   });
   check('No dim/blur overlay on body (no fixed dark/blur layer)', noDim);
+  const xHiddenDesktop = await page.evaluate(() => { const x = document.querySelector('button[aria-label="Close navigation"]'); if (!x) return true; const cs = getComputedStyle(x); return cs.display === 'none' || cs.visibility === 'hidden' || x.offsetParent === null; });
+  check('Desktop: in-panel close X hidden (floating toggle only)', xHiddenDesktop);
 
   // ---- 4. Mobile (<lg): floating toggle opens/closes overlay, no dim ----
   await page.setViewport({ width: 375, height: 800 });
@@ -152,6 +154,14 @@ async function login(page, email, pass) {
   await sleep(1000);
   mob = await readSidebar();
   check('Mobile: toggle closes sidebar (Expand label, off-canvas)', mob.label === 'Expand navigation' && mob.offCanvas === true);
+  await page.click('button[aria-label="Expand navigation"]');
+  await sleep(900);
+  const xVisibleMobile = await page.evaluate(() => { const x = document.querySelector('button[aria-label="Close navigation"]'); if (!x) return false; const cs = getComputedStyle(x); return cs.display !== 'none' && cs.visibility !== 'hidden' && x.offsetParent !== null; });
+  check('Mobile: in-panel close X visible', xVisibleMobile);
+  await page.click('button[aria-label="Close navigation"]');
+  await sleep(900);
+  mob = await readSidebar();
+  check('Mobile: in-panel X closes sidebar', mob.label === 'Expand navigation' && mob.offCanvas === true);
 
   check('No page errors', errs.length === 0);
   if (errs.length) console.log('ERRORS:', errs.join(' | '));
