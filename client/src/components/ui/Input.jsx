@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 
-const Input = forwardRef(({ className = '', label, error, type = 'text', showPassword = false, id, ...props }, ref) => {
+const Input = forwardRef(({ className = '', label, error, type = 'text', showPassword = false, id, clearable = false, onClear, ...props }, ref) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
   const isPassword = type === 'password' && showPassword;
@@ -38,6 +38,18 @@ const Input = forwardRef(({ className = '', label, error, type = 'text', showPas
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3-9c-4.478 0-8.268 2.943-9.543 7a9.97 9.97 0 001.563 3.029m5.858-2.822a3 3 0 114.772 4.772M18 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             )}
+          </button>
+        )}
+        {clearable && props.value && (
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            onClick={() => onClear?.()}
+            aria-label="Clear search"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         )}
       </div>

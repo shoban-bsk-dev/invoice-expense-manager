@@ -148,12 +148,14 @@ export default function InvoiceList() {
         </Button>
       </div>
       <Card>
-            <div className="p-4 border-b border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="p-4 border-b border-gray-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
               <Input
                 label="Search"
                 placeholder="Search client or invoice #…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                clearable
+                onClear={() => setSearch('')}
               />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
@@ -173,6 +175,20 @@ export default function InvoiceList() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Due To</label>
                 <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </div>
+              {(search.trim() || statusFilter !== 'all' || dateFrom || dateTo) && (
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={() => { setSearch(''); setStatusFilter('all'); setDateFrom(''); setDateTo(''); }}
+                    className="flex items-center gap-1.5 w-full px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    Reset
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="hidden md:block overflow-x-auto">
