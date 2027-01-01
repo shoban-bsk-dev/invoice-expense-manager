@@ -130,21 +130,21 @@ export default function ExpensePage() {
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
             <label className="text-sm font-medium text-gray-700">Month</label>
-            <select
+            <Select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-            </select>
+            </Select>
             <label className="text-sm font-medium text-gray-700 ml-2">Category</label>
-            <select
+            <Select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {categories.map((c) => <option key={c} value={c}>{c === 'all' ? 'All Categories' : c}</option>)}
-            </select>
+            </Select>
           </div>
 
           <div className="mb-4 rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-900">

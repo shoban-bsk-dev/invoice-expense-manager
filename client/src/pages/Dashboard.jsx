@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
-import Card from '../components/ui/Card';
+import Select from '../components/ui/Select';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Layout from '../components/layout/Layout';
@@ -220,23 +220,23 @@ export default function Dashboard() {
           <p className="text-sm text-gray-500">{isAdmin ? 'Overview of all users' : 'Your personal overview'}</p>
         </div>
         <div className="flex items-center gap-3">
-          <select
+          <Select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {PERIODS.map((p) => (
               <option key={p.key} value={p.key}>{p.label}</option>
             ))}
-          </select>
+          </Select>
           {isAdmin && (
-            <select
+            <Select
               value={''}
               onChange={() => {}}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">All Users</option>
-            </select>
+            </Select>
           )}
         </div>
       </div>

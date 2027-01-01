@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useToast } from '../components/ui/Toast';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import Input from '../components/ui/Input';
 import Layout from '../components/layout/Layout';
 
@@ -186,17 +187,17 @@ export default function ExpenseForm() {
             />
             <div>
               <label htmlFor="expense-category" className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-              <select
+              <Select
                 id="expense-category"
                 value={form.category}
                 onChange={set('category')}
                 aria-required="true"
                 aria-describedby={errors.category ? 'expense-category-error' : undefined}
-                className={`w-full rounded-lg border px-3 py-2 min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${errors.category ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}`}
+                className={`w-full rounded-lg border min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${errors.category ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}`}
               >
                 <option value="">Select category</option>
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </Select>
               {errors.category && <p id="expense-category-error" className="mt-1 text-sm text-red-600">{errors.category}</p>}
             </div>
             {form.category === 'Other' && (
