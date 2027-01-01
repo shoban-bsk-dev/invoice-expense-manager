@@ -1,13 +1,13 @@
 import { forwardRef, useState } from 'react';
 
-const Input = forwardRef(({ className = '', label, error, type = 'text', showPassword = false, id, clearable = false, onClear, ...props }, ref) => {
+const Input = forwardRef(({ className = '', label, error, type = 'text', showPassword = false, id, clearable = false, onClear, noMargin = false, ...props }, ref) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
   const isPassword = type === 'password' && showPassword;
   const inputType = isPassword ? (isPasswordVisible ? 'text' : 'password') : type;
 
   return (
-    <div className="mb-4">
+    <div className={noMargin ? '' : 'mb-4'}>
       {label && (
         <label htmlFor={inputId} className="block text-sm font-medium text-gray-700 mb-1">
           {label}

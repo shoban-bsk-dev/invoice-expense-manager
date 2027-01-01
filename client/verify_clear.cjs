@@ -25,15 +25,15 @@ async function login(page, email, pass) {
   });
 
   // Type a search term -> clear button appears
-  await page.click('input[aria-label="Search invoices"]').catch(()=>{});
-  await page.type('input[aria-label="Search invoices"]', 'Stark');
+  await page.click('input[placeholder*="Search client"]').catch(()=>{});
+  await page.type('input[placeholder*="Search client"]', 'Stark');
   await sleep(1200);
   check('Clear-search (x) appears when search has text', await clearVisible());
 
   // Click it -> search clears
   await page.click('button[aria-label="Clear search"]');
   await sleep(900);
-  const searchVal = await page.evaluate(() => document.querySelector('input[aria-label="Search invoices"]').value);
+  const searchVal = await page.evaluate(() => document.querySelector('input[placeholder*="Search client"]').value);
   check('Clear-search (x) empties the input', searchVal === '');
 
   // Status filter -> Reset appears; Reset clears all
@@ -46,9 +46,18 @@ async function login(page, email, pass) {
   const resetWorks = await page.evaluate(() => {
     const s = document.querySelector('select');
     const clearBtn = document.querySelector('button[aria-label="Clear search"]');
-    return (document.querySelector('input[aria-label="Search invoices"]').value === '') && (clearBtn === null || getComputedStyle(clearBtn).display === 'none') && (s ? s.value === 'all' : true);
+    return (document.querySelector('input[placeholder*="Search client"]').value === '') && (clearBtn === null || getComputedStyle(clearBtn).display === 'none') && (s ? s.value === 'all' : true);
   });
   check('Reset clears search + status (x hides, select back to all)', resetWorks);
+
+  const align = await page.evaluate(() => {
+    const ins = document.querySelector('input[placeholder*="Search client"]');
+    const sel = document.querySelector('select');
+    const dates = [...document.querySelectorAll('input[type="date"]')];
+    const boxes = [ins, sel, ...dates].filter(Boolean).map(e => Math.round(e.getBoundingClientRect().bottom));
+    return { boxes, aligned: [...new Set(boxes)].length === 1 };
+  });
+  check('Filter inputs share a bottom edge (aligned)', align.aligned);
 
   check('No page errors', true);
   console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
