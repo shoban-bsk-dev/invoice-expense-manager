@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Reports = lazy(() => import('./pages/Reports'));
 const InvoiceList = lazy(() => import('./pages/InvoiceList'));
 const InvoiceForm = lazy(() => import('./pages/InvoiceForm'));
 const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
@@ -54,6 +55,7 @@ export default function App() {
 <Route path="/expenses/new" element={<ProtectedRoute><ExpenseForm /></ProtectedRoute>} />
 <Route path="/expenses/:id/edit" element={<ProtectedRoute><ExpenseForm /></ProtectedRoute>} />
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
               </Routes>
             </Suspense>
           </BrowserRouter>

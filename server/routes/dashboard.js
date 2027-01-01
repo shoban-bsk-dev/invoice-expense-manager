@@ -224,4 +224,33 @@ router.get('/categories', async (req, res) => {
   }
 });
 
+// GET /api/dashboard/invoices-by-status (invoice counts/totals grouped by status)
+router.get('/invoices-by-status', async (req, res) => {
+  try {
+    const { month } = req.query;
+    const range = getRange(month || currentMonth());
+    if (!range) {
+      return res.status(400).json({ error: 'month must be YYYY-MM, YYYY or "all"', statusCode: 400 });
+    }
+
+    let q = `SELECT status, COUNT(*)::int AS count, COALESCE(SUM(amount), 0) AS total FROM invoices WHERE 1=1`;
+    const vals = [];
+    if (range.startDate) {
+      q += ' AND due_date >= $1 AND due_date < $2';
+      vals.push(range.startDate, range.endDate);
+    }
+    if (req.user.role !== 'admin') {
+      q += ' AND user_id = $' + (vals.length + 1);
+      vals.push(req.user.id);
+    }
+    q += ' GROUP BY status ORDER BY total DESC';
+
+    const result = await pool.query(q, vals);
+    res.json({ statuses: result.rows.map((r) => ({ status: r.status, count: r.count, total: parseFloat(r.total) || 0 })) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error', statusCode: 500 });
+  }
+});
+
 module.exports = router;
