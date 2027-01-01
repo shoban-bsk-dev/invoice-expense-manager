@@ -113,7 +113,9 @@ function SidebarContent({ onNavigate, collapsed }) {
             className={({ isActive }) =>
               [
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors duration-150',
-                isActive ? 'text-gray-900 font-semibold' : 'text-gray-500 font-normal hover:text-gray-700',
+                isActive
+                  ? 'bg-slate-200/60 text-gray-900 font-semibold'
+                  : 'text-gray-500 font-normal hover:bg-slate-100 hover:text-gray-700',
                 collapsed ? 'justify-center' : '',
               ].join(' ')
             }
